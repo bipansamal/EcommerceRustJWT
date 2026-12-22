@@ -1,0 +1,6 @@
+.env
+.git
+.gitignore
+/target/
+.idea/
+.DS_Store
