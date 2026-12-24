@@ -1,92 +1,89 @@
+use axum::{extract::State, http::StatusCode, Json};
+use serde_json::{json, Value};
 
-use axum::{
-    extract::State,
-    http::StatusCode,
-    Json,
+use crate::{
+    error::{AppError, AppJson},
+    middleware::auth::AuthUser,
+    schemas::auth::{LoginRequest, LogoutRequest, RefreshTokenRequest, RegisterRequest},
+    services::auth::{
+        get_user_profile, login_user, logout_user, refresh_access_token, register_user,
+    },
+    state::AppState,
 };
 
-use sqlx::MySqlPool;
-use crate::schemas::auth::RefreshTokenRequest;
-use crate::services::auth::refresh_access_token;
-
-use crate::schemas::auth::{RegisterRequest, LoginRequest};
-use crate::services::auth::{register_user, login_user};
-use crate::middleware::auth::AuthUser;
-// REGISTER
 pub async fn register(
-    State(pool): State<MySqlPool>,
-    Json(request): Json<RegisterRequest>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    State(state): State<AppState>,
+    AppJson(request): AppJson<RegisterRequest>,
+) -> Result<(StatusCode, Json<Value>), AppError> {
+    let user = register_user(&state.pool, request).await?;
 
-    match register_user(&pool, request).await {
-        Ok(message) => Ok(Json(serde_json::json!({
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
             "success": true,
-            "message": message
-        }))),
-
-        Err(message) => Err((
-            StatusCode::BAD_REQUEST,
-            message
-        )),
-    }
+            "message": "User registered successfully",
+            "user": user,
+        })),
+    ))
 }
 
-// LOGIN
-// LOGIN
 pub async fn login(
-    State(pool): State<MySqlPool>,
-    Json(request): Json<LoginRequest>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    State(state): State<AppState>,
+    AppJson(request): AppJson<LoginRequest>,
+) -> Result<Json<Value>, AppError> {
+    let response = login_user(&state.pool, &state.config, request).await?;
 
-    match login_user(&pool, request).await {
-        Ok(response) => Ok(Json(serde_json::json!({
-            "success": true,
-            "message": response.message,
-            "access_token": response.access_token,
-            "refresh_token": response.refresh_token,
-            "token_type": response.token_type,
-            "role": response.role
-        }))),
-
-        Err(message) => Err((
-            StatusCode::UNAUTHORIZED,
-            message
-        )),
-    }
+    Ok(Json(json!({
+        "success": true,
+        "message": response.message,
+        "access_token": response.access_token,
+        "refresh_token": response.refresh_token,
+        "token_type": response.token_type,
+        "expires_in": response.expires_in,
+        "role": response.role,
+        "user": response.user,
+    })))
 }
 
 pub async fn profile(
+    State(state): State<AppState>,
     auth_user: AuthUser,
-) -> Json<serde_json::Value> {
+) -> Result<Json<Value>, AppError> {
+    let user = get_user_profile(&state.pool, &auth_user.id).await?;
 
-    Json(serde_json::json!({
+    Ok(Json(json!({
         "success": true,
         "message": "Authenticated successfully",
-        "user": {
-            "id": auth_user.id,
-            "email": auth_user.email
-        }
-    }))
+        "user": user,
+    })))
 }
 
-
 pub async fn refresh(
-    State(pool): State<MySqlPool>,
-    Json(request): Json<RefreshTokenRequest>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    State(state): State<AppState>,
+    AppJson(request): AppJson<RefreshTokenRequest>,
+) -> Result<Json<Value>, AppError> {
+    let response = refresh_access_token(&state.pool, &state.config, request).await?;
 
-    match refresh_access_token(&pool, request).await {
-        Ok(response) => Ok(Json(serde_json::json!({
-            "success": true,
-            "message": response.message,
-            "access_token": response.access_token,
-            "refresh_token": response.refresh_token,
-            "token_type": response.token_type
-        }))),
+    Ok(Json(json!({
+        "success": true,
+        "message": response.message,
+        "access_token": response.access_token,
+        "refresh_token": response.refresh_token,
+        "token_type": response.token_type,
+        "expires_in": response.expires_in,
+        "role": response.role,
+        "user": response.user,
+    })))
+}
 
-        Err(error) => Err((
-            StatusCode::UNAUTHORIZED,
-            error,
-        )),
-    }
+pub async fn logout(
+    State(state): State<AppState>,
+    AppJson(request): AppJson<LogoutRequest>,
+) -> Result<Json<Value>, AppError> {
+    logout_user(&state.pool, request).await?;
+
+    Ok(Json(json!({
+        "success": true,
+        "message": "Logged out successfully",
+    })))
 }

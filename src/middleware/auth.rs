@@ -1,83 +1,70 @@
+use std::sync::Arc;
 
 use axum::{
-    extract::FromRequestParts,
-    http::{request::Parts, StatusCode},
+    extract::{FromRef, FromRequestParts},
+    http::{header, request::Parts},
 };
-
-use jsonwebtoken::{decode, DecodingKey, Validation};
+use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
-use std::env;
 
-#[derive(Debug, Serialize, Deserialize)]
+use crate::{config::AppConfig, error::AppError};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
     pub email: String,
-    pub exp: usize,
+    pub role: String,
+    pub iat: u64,
+    pub exp: u64,
 }
 
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct AuthUser {
     pub id: String,
     pub email: String,
+    pub role: String,
 }
 
 impl<S> FromRequestParts<S> for AuthUser
 where
     S: Send + Sync,
+    Arc<AppConfig>: FromRef<S>,
 {
-    type Rejection = (StatusCode, String);
+    type Rejection = AppError;
 
-    async fn from_request_parts(
-        parts: &mut Parts,
-        _state: &S,
-    ) -> Result<Self, Self::Rejection> {
-
-        // 1. Read Authorization header
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let auth_header = parts
             .headers
-            .get("Authorization")
+            .get(header::AUTHORIZATION)
             .and_then(|value| value.to_str().ok())
-            .ok_or((
-                StatusCode::UNAUTHORIZED,
-                "Missing authorization header".to_string(),
-            ))?;
+            .ok_or_else(|| AppError::Unauthorized("Missing authorization header".to_string()))?;
 
-        // 2. Extract Bearer token
-        let token = auth_header
-            .strip_prefix("Bearer ")
-            .ok_or((
-                StatusCode::UNAUTHORIZED,
-                "Invalid authorization format".to_string(),
-            ))?;
+        let mut segments = auth_header.split_whitespace();
+        let scheme = segments.next().unwrap_or("");
+        let token = segments.next().unwrap_or("");
 
-        // 3. Read JWT secret
-        let secret = env::var("JWT_SECRET")
-            .map_err(|_| (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "JWT secret is missing".to_string(),
-            ))?;
+        if !scheme.eq_ignore_ascii_case("Bearer") || token.is_empty() || segments.next().is_some() {
+            return Err(AppError::Unauthorized(
+                "Invalid authorization format. Expected 'Bearer <token>'".to_string(),
+            ));
+        }
 
-        // 4. Create decoding key
-        let decoding_key = DecodingKey::from_secret(secret.as_bytes())
-            .map_err(|_| (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Failed to create JWT decoding key".to_string(),
-            ))?;
+        let config = Arc::<AppConfig>::from_ref(state);
 
-        // 5. Verify JWT
-        let token_data = decode::<Claims>(
-            token,
-            &decoding_key,
-            &Validation::default(),
-        )
-            .map_err(|_| (
-                StatusCode::UNAUTHORIZED,
-                "Invalid or expired token".to_string(),
-            ))?;
+        let decoding_key = DecodingKey::from_secret(config.jwt_secret.as_bytes())
+            .map_err(|e| AppError::internal("Failed to create JWT decoding key", e))?;
 
-        // 6. Return authenticated user
+        let mut validation = Validation::new(Algorithm::HS256);
+        validation.validate_exp = true;
+
+        let token_data = decode::<Claims>(token, &decoding_key, &validation)
+            .map_err(|_| AppError::Unauthorized("Invalid or expired token".to_string()))?;
+
         Ok(AuthUser {
             id: token_data.claims.sub,
             email: token_data.claims.email,
+            role: token_data.claims.role,
         })
     }
 }
