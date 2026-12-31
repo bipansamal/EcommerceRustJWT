@@ -8,7 +8,7 @@ use lettre::{
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
 };
 
-use crate::config::AppConfig;
+use crate::{config::AppConfig, models::order::OrderDetail};
 
 #[derive(Debug, Clone)]
 pub struct PasswordResetEmail {
@@ -19,9 +19,26 @@ pub struct PasswordResetEmail {
     pub expires_in_minutes: i64,
 }
 
+#[derive(Debug, Clone)]
+pub struct WelcomeEmail {
+    pub to: String,
+    pub subject: String,
+    pub body: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct OrderConfirmationEmail {
+    pub to: String,
+    pub subject: String,
+    pub body: String,
+    pub order_id: String,
+}
+
 #[async_trait]
 pub trait EmailSender: Send + Sync {
     async fn send_password_reset(&self, email: PasswordResetEmail) -> Result<(), String>;
+    async fn send_welcome_email(&self, email: WelcomeEmail) -> Result<(), String>;
+    async fn send_order_confirmation(&self, email: OrderConfirmationEmail) -> Result<(), String>;
 }
 
 /// Builds a standardized password reset email containing a clear message,
@@ -48,6 +65,75 @@ pub fn build_password_reset_email(
         body,
         reset_link: reset_link.to_string(),
         expires_in_minutes,
+    }
+}
+
+/// Builds a simple, professional welcome email for newly registered customers.
+pub fn build_welcome_email(to: &str, name: &str) -> WelcomeEmail {
+    let display_name = if name.trim().is_empty() {
+        "Customer"
+    } else {
+        name.trim()
+    };
+    let subject = "Welcome to Our Store!".to_string();
+    let body = format!(
+        "Hello {display_name},\n\n\
+         Welcome! Your account has been successfully created.\n\n\
+         Thank you for registering with us. You can now browse our products and place orders anytime.\n\n\
+         Best regards,\n\
+         The Store Team\n"
+    );
+
+    WelcomeEmail {
+        to: to.to_string(),
+        subject,
+        body,
+    }
+}
+
+/// Builds an order confirmation email containing order ID, items (product name,
+/// quantity, product price), total amount, and order date.
+pub fn build_order_confirmation_email(
+    to: &str,
+    customer_name: &str,
+    order_detail: &OrderDetail,
+) -> OrderConfirmationEmail {
+    let display_name = if customer_name.trim().is_empty() {
+        "Customer"
+    } else {
+        customer_name.trim()
+    };
+    let order = &order_detail.order;
+    let order_date = order.created_at.format("%Y-%m-%d %H:%M:%S UTC");
+    let subject = format!("Order Confirmation - {}", order.id);
+
+    let mut items_text = String::new();
+    for item in &order_detail.items {
+        items_text.push_str(&format!(
+            "- {} | Qty: {} | Price: {:.2}\n",
+            item.product_name, item.quantity, item.unit_price
+        ));
+    }
+
+    let body = format!(
+        "Hello {display_name},\n\n\
+         Thank you for your order! Your order has been placed successfully.\n\n\
+         Order ID: {}\n\
+         Order Date: {order_date}\n\n\
+         Items:\n\
+         {items_text}\n\
+         Total Amount: {:.2}\n\n\
+         Thank you for shopping with us!\n\n\
+         Best regards,\n\
+         The Store Team\n",
+        order.id, order.total_amount
+    );
+
+    OrderConfirmationEmail {
+        to: to.to_string(),
+        subject,
+        body,
+        order_id: order.id.clone(),
     }
 }
 
@@ -138,6 +224,72 @@ impl EmailSender for SmtpEmailSender {
             recipient_domain = %recipient_domain,
             expires_in_minutes = email.expires_in_minutes,
             "Password reset email accepted by SMTP server"
+        );
+
+        Ok(())
+    }
+
+    async fn send_welcome_email(&self, email: WelcomeEmail) -> Result<(), String> {
+        let to_addr = email
+            .to
+            .parse()
+            .map_err(|e| format!("Invalid recipient email address: {e}"))?;
+        let to = Mailbox::new(None, to_addr);
+
+        let message = Message::builder()
+            .from(self.from.clone())
+            .to(to)
+            .subject(email.subject)
+            .body(email.body)
+            .map_err(|e| format!("Failed to build welcome email: {e}"))?;
+
+        let recipient_domain = email.to.split('@').nth(1).unwrap_or("unknown").to_string();
+
+        self.mailer.send(message).await.map_err(|e| {
+            tracing::error!(
+                recipient_domain = %recipient_domain,
+                "SMTP delivery failed for welcome email"
+            );
+            format!("SMTP delivery failed: {e}")
+        })?;
+
+        tracing::info!(
+            recipient_domain = %recipient_domain,
+            "Welcome email accepted by SMTP server"
+        );
+
+        Ok(())
+    }
+
+    async fn send_order_confirmation(&self, email: OrderConfirmationEmail) -> Result<(), String> {
+        let to_addr = email
+            .to
+            .parse()
+            .map_err(|e| format!("Invalid recipient email address: {e}"))?;
+        let to = Mailbox::new(None, to_addr);
+
+        let message = Message::builder()
+            .from(self.from.clone())
+            .to(to)
+            .subject(email.subject)
+            .body(email.body)
+            .map_err(|e| format!("Failed to build order confirmation email: {e}"))?;
+
+        let recipient_domain = email.to.split('@').nth(1).unwrap_or("unknown").to_string();
+
+        self.mailer.send(message).await.map_err(|e| {
+            tracing::error!(
+                recipient_domain = %recipient_domain,
+                order_id = %email.order_id,
+                "SMTP delivery failed for order confirmation email"
+            );
+            format!("SMTP delivery failed: {e}")
+        })?;
+
+        tracing::info!(
+            recipient_domain = %recipient_domain,
+            order_id = %email.order_id,
+            "Order confirmation email accepted by SMTP server"
         );
 
         Ok(())

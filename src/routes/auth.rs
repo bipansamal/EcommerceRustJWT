@@ -21,6 +21,14 @@ pub async fn register(
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     let user = register_user(&state.pool, request).await?;
 
+    let email_sender = state.email_sender.clone();
+    let welcome_email = crate::services::email::build_welcome_email(&user.email, &user.name);
+    tokio::spawn(async move {
+        if let Err(err) = email_sender.send_welcome_email(welcome_email).await {
+            tracing::error!(error = %err, "Failed to send welcome email after registration");
+        }
+    });
+
     Ok((
         StatusCode::CREATED,
         Json(json!({
