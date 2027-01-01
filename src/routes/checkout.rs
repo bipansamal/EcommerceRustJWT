@@ -156,37 +156,13 @@ pub async fn checkout_order(
     user: AuthUser,
     AppJson(request): AppJson<CheckoutOrderRequest>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
-    let order = checkout::checkout_order(&state.pool, &user.id, request).await?;
-
-    let pool = state.pool.clone();
-    let email_sender = state.email_sender.clone();
-    let user_id = user.id.clone();
-    let order_detail = order.clone();
-    tokio::spawn(async move {
-        match crate::services::auth::get_user_profile(&pool, &user_id).await {
-            Ok(customer) => {
-                let email = crate::services::email::build_order_confirmation_email(
-                    &customer.email,
-                    &customer.name,
-                    &order_detail,
-                );
-                if let Err(err) = email_sender.send_order_confirmation(email).await {
-                    tracing::error!(
-                        order_id = %order_detail.order.id,
-                        error = %err,
-                        "Failed to send order confirmation email"
-                    );
-                }
-            }
-            Err(err) => {
-                tracing::error!(
-                    order_id = %order_detail.order.id,
-                    error = ?err,
-                    "Failed to load customer email for order confirmation"
-                );
-            }
-        }
-    });
+    let order = checkout::checkout_order(
+        &state.pool,
+        &user.id,
+        &state.config.email_outbox_encryption_key,
+        request,
+    )
+    .await?;
 
     Ok((
         StatusCode::CREATED,

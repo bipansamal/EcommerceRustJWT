@@ -12,8 +12,8 @@ use crate::{
     },
 };
 
-const ORDER_SELECT: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders";
-const ORDER_SELECT_BY_ID: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders WHERE id = ?";
+const ORDER_SELECT: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(delivery_fee AS CHAR) AS delivery_fee_str, promo_code, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders";
+const ORDER_SELECT_BY_ID: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(delivery_fee AS CHAR) AS delivery_fee_str, promo_code, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders WHERE id = ?";
 const ORDER_ITEM_SELECT_BY_ORDER: &str = "SELECT id, order_id, product_id, product_name, CAST(unit_price AS CHAR) AS unit_price_str, quantity, tax_enabled, tax_name, CAST(tax_rate AS CHAR) AS tax_rate_str, price_includes_tax, CAST(subtotal AS CHAR) AS subtotal_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(line_total AS CHAR) AS line_total_str, created_at FROM order_items WHERE order_id = ? ORDER BY created_at ASC, id ASC";
 const ORDER_HISTORY_SELECT_BY_ORDER: &str = "SELECT id, order_id, old_status, new_status, changed_by, note, created_at FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC";
 
@@ -103,6 +103,7 @@ fn validate_optional_note(raw: Option<String>, max_len: usize) -> Result<Option<
 pub async fn create_order_from_cart(
     pool: &MySqlPool,
     user_id: &str,
+    email_outbox_encryption_key: &str,
     request: CreateOrderRequest,
 ) -> Result<OrderDetail, AppError> {
     let shipping_address = validate_shipping_address(&request.shipping_address)?;
@@ -310,6 +311,15 @@ pub async fn create_order_from_cart(
     .execute(&mut *tx)
     .await
     .map_err(AppError::internal_db)?;
+
+    crate::services::email::enqueue_event(
+        &mut tx,
+        "order_confirmation",
+        &order_id,
+        email_outbox_encryption_key,
+    )
+        .await
+        .map_err(AppError::internal_db)?;
 
     sqlx::query("DELETE FROM cart_items WHERE user_id = ?")
         .bind(user_id)

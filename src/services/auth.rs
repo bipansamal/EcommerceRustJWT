@@ -19,7 +19,7 @@ use crate::{
         AuthResponse, ForgotPasswordRequest, LoginRequest, LogoutRequest, RefreshTokenRequest,
         RegisterRequest, ResetPasswordRequest,
     },
-    services::email::{build_password_reset_email, EmailSender},
+    services::email::{build_password_reset_email, enqueue_email, enqueue_event, OutboundEmail},
 };
 
 fn normalize_email(email: &str) -> String {
@@ -58,6 +58,7 @@ fn validate_email(email: &str) -> Result<(), AppError> {
 
 pub async fn register_user(
     pool: &MySqlPool,
+    email_outbox_encryption_key: &str,
     request: RegisterRequest,
 ) -> Result<UserSummary, AppError> {
     let name = request.name.trim().to_string();
@@ -105,6 +106,7 @@ pub async fn register_user(
 
     let user_id = Uuid::new_v4().to_string();
 
+    let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
     sqlx::query(
         "INSERT INTO users (id, name, email, password_hash, role)
          VALUES (?, ?, ?, ?, 'user')",
@@ -113,7 +115,7 @@ pub async fn register_user(
     .bind(&name)
     .bind(&email)
     .bind(&password_hash)
-    .execute(pool)
+    .execute(&mut *tx)
     .await
     .map_err(|err| {
         if is_unique_violation(&err) {
@@ -122,6 +124,16 @@ pub async fn register_user(
             AppError::internal_db(err)
         }
     })?;
+
+    enqueue_event(
+        &mut tx,
+        "welcome",
+        &user_id,
+        email_outbox_encryption_key,
+    )
+        .await
+        .map_err(AppError::internal_db)?;
+    tx.commit().await.map_err(AppError::internal_db)?;
 
     Ok(UserSummary {
         id: user_id,
@@ -427,7 +439,6 @@ fn password_reset_expiration(config: &AppConfig) -> chrono::NaiveDateTime {
 pub async fn request_password_reset(
     pool: &MySqlPool,
     config: &AppConfig,
-    email_sender: &dyn EmailSender,
     request: ForgotPasswordRequest,
 ) -> Result<(), AppError> {
     let email = normalize_email(&request.email);
@@ -439,10 +450,11 @@ pub async fn request_password_reset(
         .await
         .map_err(AppError::internal_db)?;
 
-    // Always return Ok(()) for unknown emails to prevent user enumeration
-    let Some((user_id,)) = user else {
-        return Ok(());
-    };
+    let user_id = user
+        .as_ref()
+        .map(|(user_id,)| user_id.clone())
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     // Clean up expired or previously unused reset tokens for this user
     sqlx::query(
@@ -451,7 +463,7 @@ pub async fn request_password_reset(
          AND (used_at IS NOT NULL OR expires_at <= UTC_TIMESTAMP())",
     )
     .bind(&user_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await
     .map_err(AppError::internal_db)?;
 
@@ -463,7 +475,7 @@ pub async fn request_password_reset(
          AND used_at IS NULL",
     )
     .bind(&user_id)
-    .execute(pool)
+    .execute(&mut *tx)
     .await
     .map_err(AppError::internal_db)?;
 
@@ -471,26 +483,40 @@ pub async fn request_password_reset(
     let token_hash = hash_refresh_token(&raw_token);
     let expires_at = password_reset_expiration(config);
 
-    sqlx::query(
-        "INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)",
-    )
-    .bind(Uuid::new_v4().to_string())
-    .bind(&user_id)
-    .bind(&token_hash)
-    .bind(expires_at)
-    .execute(pool)
-    .await
-    .map_err(AppError::internal_db)?;
-
     let reset_link = format!("{}/reset-password?token={raw_token}", config.frontend_url);
     let expires_in_minutes = (config.password_reset_token_expires_in / 60).max(1);
-    let message = build_password_reset_email(&email, &reset_link, expires_in_minutes);
+    let dedupe_key = format!("password-reset:{token_hash}");
+    let message = build_password_reset_email(
+        &email,
+        &reset_link,
+        expires_in_minutes,
+        &dedupe_key,
+    );
 
-    email_sender
-        .send_password_reset(message)
+    if user.is_some() {
+        sqlx::query(
+            "INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(&user_id)
+        .bind(&token_hash)
+        .bind(expires_at)
+        .execute(&mut *tx)
         .await
-        .map_err(|e| AppError::internal("Failed to send password reset email", e))?;
+        .map_err(AppError::internal_db)?;
+
+        enqueue_email(
+            &mut tx,
+            &dedupe_key,
+            OutboundEmail::from(message),
+            &config.email_outbox_encryption_key,
+        )
+            .await
+            .map_err(AppError::internal_db)?;
+    }
+
+    tx.commit().await.map_err(AppError::internal_db)?;
 
     Ok(())
 }
@@ -647,6 +673,7 @@ mod tests {
             "user@example.com",
             "http://localhost:5173/reset-password?token=abc123",
             30,
+            "password-reset:test",
         );
         assert_eq!(email.to, "user@example.com");
         assert!(email.body.contains("http://localhost:5173/reset-password?token=abc123"));

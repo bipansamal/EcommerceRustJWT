@@ -16,6 +16,7 @@ dependencies = [
  "jsonwebtoken",
  "lettre",
  "rand_core 0.10.1",
+ "ring",
  "rust_decimal",
  "serde",
  "serde_json",

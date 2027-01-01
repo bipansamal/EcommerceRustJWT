@@ -20,6 +20,7 @@ tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
 rand_core = "0.10.1"
+ring = "0.17.14"
 argon2 = { version = "0.5", features = ["std"] }
 async-trait = "0.1.92"
 sha2 = "0.11.3"

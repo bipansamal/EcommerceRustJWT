@@ -550,6 +550,7 @@ pub async fn apply_promo(
 pub async fn checkout_order(
     pool: &MySqlPool,
     user_id: &str,
+    email_outbox_encryption_key: &str,
     req: CheckoutOrderRequest,
 ) -> Result<OrderDetail, AppError> {
     let payment_method = validate_payment_method(req.payment_method.as_deref())?;
@@ -768,6 +769,15 @@ pub async fn checkout_order(
     .execute(&mut *tx)
     .await
     .map_err(AppError::internal_db)?;
+
+    crate::services::email::enqueue_event(
+        &mut tx,
+        "order_confirmation",
+        &order_id,
+        email_outbox_encryption_key,
+    )
+        .await
+        .map_err(AppError::internal_db)?;
 
     sqlx::query("DELETE FROM cart_items WHERE user_id = ?")
         .bind(user_id)

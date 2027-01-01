@@ -19,6 +19,7 @@ pub struct AppConfig {
     pub smtp_password: String,
     pub smtp_from_email: String,
     pub smtp_from_name: String,
+    pub email_outbox_encryption_key: String,
     pub esewa_product_code: String,
     pub esewa_secret_key: String,
     pub esewa_payment_url: String,
@@ -123,6 +124,14 @@ impl AppConfig {
             .trim()
             .to_string();
 
+        let email_outbox_encryption_key = env::var("EMAIL_OUTBOX_ENCRYPTION_KEY")
+            .unwrap_or_else(|_| jwt_secret.clone());
+        if email_outbox_encryption_key.len() < 32 {
+            return Err(
+                "EMAIL_OUTBOX_ENCRYPTION_KEY must be at least 32 characters long".to_string(),
+            );
+        }
+
         let esewa_product_code = env::var("ESEWA_PRODUCT_CODE")
             .unwrap_or_else(|_| "EPAYTEST".to_string())
             .trim()
@@ -182,6 +191,7 @@ impl AppConfig {
             smtp_password,
             smtp_from_email,
             smtp_from_name,
+            email_outbox_encryption_key,
             esewa_product_code,
             esewa_secret_key,
             esewa_payment_url,

@@ -76,6 +76,35 @@ pub async fn initialize_schema(pool: &MySqlPool) -> Result<(), sqlx::Error> {
     .await?;
 
     sqlx::query(
+        "CREATE TABLE IF NOT EXISTS email_outbox (
+            id CHAR(36) NOT NULL,
+            dedupe_key VARCHAR(191) NOT NULL,
+            message_id VARCHAR(255) NOT NULL,
+            event_type VARCHAR(40) DEFAULT NULL,
+            reference_id CHAR(36) DEFAULT NULL,
+            to_email VARCHAR(255) DEFAULT NULL,
+            subject VARCHAR(255) DEFAULT NULL,
+            body MEDIUMTEXT DEFAULT NULL,
+            attempts INT UNSIGNED NOT NULL DEFAULT 0,
+            status ENUM('pending', 'sending', 'sent', 'failed') NOT NULL DEFAULT 'pending',
+            next_attempt_at DATETIME NOT NULL DEFAULT '1970-01-01 00:00:00',
+            expires_at DATETIME DEFAULT NULL,
+            claimed_at DATETIME DEFAULT NULL,
+            last_error TEXT DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_email_outbox_dedupe_key (dedupe_key),
+            KEY idx_email_outbox_ready (status, next_attempt_at, created_at),
+            KEY idx_email_outbox_lease (status, claimed_at)
+        ) ENGINE=InnoDB
+        DEFAULT CHARSET=utf8mb4
+        COLLATE=utf8mb4_0900_ai_ci",
+    )
+    .execute(pool)
+    .await?;
+
+    sqlx::query(
         "CREATE TABLE IF NOT EXISTS products (
             id CHAR(36) NOT NULL,
             name VARCHAR(150) NOT NULL,

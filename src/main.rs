@@ -57,6 +57,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         services::email::SmtpEmailSender::from_config(&app_config)
             .map_err(|e| format!("SMTP configuration error: {e}"))?,
     );
+    services::email::start_outbox_worker(
+        pool.clone(),
+        email_sender.clone(),
+        app_config.email_outbox_encryption_key.clone(),
+    );
 
     let port = app_config.port;
     let state = AppState::new(pool, app_config, email_sender);

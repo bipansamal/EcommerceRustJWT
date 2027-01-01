@@ -1,5 +1,6 @@
-use axum::{extract::State, http::StatusCode, Json};
-use serde_json::{json, Value};
+use axum::{Json, extract::State, http::StatusCode};
+use serde_json::{Value, json};
+use std::time::{Duration, Instant};
 
 use crate::{
     error::{AppError, AppJson},
@@ -15,19 +16,18 @@ use crate::{
     state::AppState,
 };
 
+const PASSWORD_RESET_RESPONSE_FLOOR: Duration = Duration::from_millis(300);
+
 pub async fn register(
     State(state): State<AppState>,
     AppJson(request): AppJson<RegisterRequest>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
-    let user = register_user(&state.pool, request).await?;
-
-    let email_sender = state.email_sender.clone();
-    let welcome_email = crate::services::email::build_welcome_email(&user.email, &user.name);
-    tokio::spawn(async move {
-        if let Err(err) = email_sender.send_welcome_email(welcome_email).await {
-            tracing::error!(error = %err, "Failed to send welcome email after registration");
-        }
-    });
+    let user = register_user(
+        &state.pool,
+        &state.config.email_outbox_encryption_key,
+        request,
+    )
+    .await?;
 
     Ok((
         StatusCode::CREATED,
@@ -104,6 +104,7 @@ pub async fn forgot_password(
     State(state): State<AppState>,
     AppJson(request): AppJson<ForgotPasswordRequest>,
 ) -> Result<Json<Value>, AppError> {
+    let started_at = Instant::now();
     let rate_limit_key = request.email.trim().to_lowercase();
     if !state.reset_rate_limiter.check(&rate_limit_key) {
         return Err(AppError::TooManyRequests(
@@ -111,18 +112,65 @@ pub async fn forgot_password(
         ));
     }
 
-    request_password_reset(
-        &state.pool,
-        &state.config,
-        state.email_sender.as_ref(),
-        request,
-    )
-    .await?;
+    let response =
+        forgot_password_response(request_password_reset(&state.pool, &state.config, request).await);
 
-    Ok(Json(json!({
+    tokio::time::sleep(password_reset_response_delay(
+        started_at.elapsed(),
+        PASSWORD_RESET_RESPONSE_FLOOR,
+    ))
+    .await;
+
+    Ok(response)
+}
+
+fn forgot_password_response(queue_result: Result<(), AppError>) -> Json<Value> {
+    if let Err(error) = queue_result {
+        tracing::error!(error = ?error, "Password reset request could not be queued");
+    }
+
+    Json(json!({
         "success": true,
         "message": "If an account with that email exists, a password reset link has been sent.",
-    })))
+    }))
+}
+
+fn password_reset_response_delay(elapsed: Duration, minimum: Duration) -> Duration {
+    minimum.saturating_sub(elapsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{forgot_password_response, password_reset_response_delay};
+    use crate::error::AppError;
+    use std::time::Duration;
+
+    #[test]
+    fn forgot_password_delay_pads_short_work_and_never_adds_delay_to_long_work() {
+        let minimum = super::PASSWORD_RESET_RESPONSE_FLOOR;
+        assert_eq!(
+            password_reset_response_delay(Duration::from_millis(120), minimum),
+            Duration::from_millis(180)
+        );
+        assert_eq!(
+            password_reset_response_delay(Duration::from_millis(400), minimum),
+            Duration::ZERO
+        );
+    }
+
+    #[test]
+    fn forgot_password_response_is_generic_on_success_and_queue_failure() {
+        let queued = forgot_password_response(Ok(()));
+        let failed = forgot_password_response(Err(AppError::BadRequest(
+            "synthetic queue error".to_string(),
+        )));
+        assert_eq!(queued.0["success"], true);
+        assert_eq!(queued.0, failed.0);
+        assert_eq!(
+            queued.0["message"],
+            "If an account with that email exists, a password reset link has been sent."
+        );
+    }
 }
 
 pub async fn reset_password(
