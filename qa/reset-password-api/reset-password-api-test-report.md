@@ -1,17 +1,17 @@
 # QA Report: Forgot Password & Reset Password APIs
 
 - **Tester:** Padma Aangmu Lama
-- **Date:** 30 December 2026
+- **Date:** 30 December 2026 (retested the same day after the email fix)
 - **Environment:** Local, Docker, http://localhost:3000
-- **Tool:** Postman
-- **Result:** 15 tests: 14 passed, 1 failed
+- **Tool:** Postman, browser
+- **Result:** 16 tests: 15 passed, 1 failed
 
 ## Forgot Password API
 
 | # | Test | Expected | Actual | Status |
 |---|---|---|---|---|
 | TC-001 | Registered email | 200 | 200 | Pass |
-| TC-002 | Reset email arrives in Gmail | Email with reset link | No email | Fail |
+| TC-002 | Reset email arrives in Gmail (retest) | Email with reset link | Email arrived | Pass |
 | TC-003 | Unregistered email | 200, same message | 200, same message | Pass |
 | TC-004 | Invalid email format | 400 | 400 | Pass |
 | TC-005 | Empty email | 400 | 400 | Pass |
@@ -30,19 +30,31 @@
 | TC-013 | Log in with the new password | 200 | 200 | Pass |
 | TC-014 | Use the old refresh token after reset | 401 | 401 | Pass |
 | TC-015 | Expired token | 400 | 400 | Pass |
+| TC-016 | Open the link from the email | Page to set a new password | Homepage opens | Fail |
 
-For TC-010, TC-011 and TC-015, test tokens were added manually in the local database because of Bug 1. The email link was not tested.
+TC-010, TC-011 and TC-015 were tested before the email fix, with test tokens added in the local database.
 
 ## Bugs
 
 ### Bug 1 (High): Password reset email is not sent
 
-- **Endpoint:** POST /auth/forgot-password
-- **Steps:** Send a request with a registered Gmail, then check inbox and spam
-- **Expected:** An email with a reset link arrives
-- **Actual:** 200 OK, but no email arrives
-- **Cause:** `LogEmailSender` only writes a log, SMTP is not set up
-- **Impact:** Users cannot reset their password
+- **Status:** Fixed
+- **Before:** 200 OK, but no email arrived
+- **Retest:** The email arrived in the Gmail inbox
+
+### Bug 2 (High): Reset link opens the homepage
+
+- **Status:** Open
+- **Steps:** Request a password reset, then click the link in the email
+- **Expected:** A page to set a new password
+- **Actual:** The homepage opens
+- **Impact:** Users cannot reset their password on the website
+
+### Bug 3 (Low): Wrong sender name in the email
+
+- **Status:** Open
+- **Expected:** The store name, such as UrbanMarket
+- **Actual:** The sender name is "SMPT"
 
 ## Screenshots
 
@@ -62,7 +74,9 @@ Log in before the reset:
 
 ### TC-002: Reset email arrives in Gmail
 
-No screenshot. No email arrived in the inbox or spam. See TC-001 for the 200 OK response.
+![TC-002 response](screenshots/TC-002-retest-response.png)
+
+![TC-002 email](screenshots/TC-002-retest-email.png)
 
 ### TC-003: Unregistered email
 
@@ -115,3 +129,7 @@ No screenshot. No email arrived in the inbox or spam. See TC-001 for the 200 OK 
 ### TC-015: Expired token
 
 ![TC-015](screenshots/TC-015-expired-token.png)
+
+### TC-016: Open the link from the email
+
+![TC-016](screenshots/reset-link-opens.png)
