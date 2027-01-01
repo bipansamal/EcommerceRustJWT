@@ -4,7 +4,7 @@ import { useAuthStore } from "../store/authStore";
 import { DEFAULT_CART_NAME, selectCount, useCartStore } from "../store/cartStore";
 import { useOrderStore } from "../store/orderStore";
 import type { Product } from "../types";
-import { ArrowRightIcon, CartIcon, CategoryStickerIcon, CloseIcon, SearchIcon, UserIcon } from "./Icons";
+import { ArrowRightIcon, CartIcon, CloseIcon, SearchIcon, UserIcon } from "./Icons";
 
 interface HeaderProps {
   query: string;
@@ -22,6 +22,7 @@ interface HeaderProps {
   cartButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
+/** CG Digital-inspired storefront header: white bar, pill search, navy search button, yellow CTA. */
 export function Header({
   query,
   category,
@@ -46,106 +47,14 @@ export function Header({
 
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [hoveredDept, setHoveredDept] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [deptVisible, setDeptVisible] = useState(true);
-  const [followOffset, setFollowOffset] = useState<number | null>(null);
-  const [headerHeight, setHeaderHeight] = useState(64);
-  const [navHeight, setNavHeight] = useState(56);
-
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const stickyHeaderRef = useRef<HTMLDivElement>(null);
-  const navWrapperRef = useRef<HTMLDivElement>(null);
-  const deptBarRef = useRef<HTMLDivElement>(null);
-  const lastScrollYRef = useRef(0);
-  const navHeightRef = useRef(56);
-  const revealedFromBelowRef = useRef(false);
-
-  useEffect(() => {
-    const syncHeights = () => {
-      if (stickyHeaderRef.current) {
-        const h = Math.floor(stickyHeaderRef.current.getBoundingClientRect().height);
-        if (h > 0) setHeaderHeight(h);
-      }
-      if (deptBarRef.current) {
-        const nh = Math.ceil(deptBarRef.current.getBoundingClientRect().height);
-        if (nh > 0) {
-          navHeightRef.current = nh;
-          setNavHeight(nh);
-        }
-      }
-    };
-
-    const onScroll = () => {
-      const currentY = Math.max(0, window.scrollY);
-      const prevY = lastScrollYRef.current;
-      const delta = currentY - prevY;
-      const nh = Math.max(48, navHeightRef.current);
-
-      setScrolled(currentY > 12);
-
-      if (currentY <= 1) {
-        revealedFromBelowRef.current = false;
-        setFollowOffset(null);
-        setDeptVisible(true);
-      } else if (currentY < nh && !revealedFromBelowRef.current) {
-        if (delta < -2) {
-          revealedFromBelowRef.current = true;
-          setFollowOffset(null);
-          setDeptVisible(true);
-        } else {
-          setFollowOffset(-currentY);
-          setDeptVisible(true);
-        }
-      } else {
-        setFollowOffset(null);
-        if (delta > 2) {
-          revealedFromBelowRef.current = false;
-          setDeptVisible(false);
-          setHoveredDept(null);
-        } else if (delta < -2) {
-          revealedFromBelowRef.current = true;
-          setDeptVisible(true);
-        }
-      }
-
-      lastScrollYRef.current = currentY;
-    };
-
-    syncHeights();
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", syncHeights, { passive: true });
-
-    let ro: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== "undefined" && stickyHeaderRef.current) {
-      ro = new ResizeObserver(syncHeights);
-      ro.observe(stickyHeaderRef.current);
-      if (deptBarRef.current) ro.observe(deptBarRef.current);
-    }
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", syncHeights);
-      ro?.disconnect();
-    };
-  }, []);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
-      if (
-        searchBoxRef.current &&
-        !searchBoxRef.current.contains(e.target as Node)
-      ) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
         setSuggestionsOpen(false);
-      }
-      if (
-        navWrapperRef.current &&
-        !navWrapperRef.current.contains(e.target as Node)
-      ) {
-        setHoveredDept(null);
       }
     };
     const onGlobalKeyDown = (e: KeyboardEvent) => {
@@ -155,7 +64,7 @@ export function Header({
         setSuggestionsOpen(true);
       }
       if (e.key === "Escape") {
-        setHoveredDept(null);
+        setSuggestionsOpen(false);
         setMobileMenuOpen(false);
       }
     };
@@ -169,72 +78,40 @@ export function Header({
 
   const trimmedQuery = query.trim().toLowerCase();
 
-  const matchingCategories = useMemo(() => {
-    if (!trimmedQuery) return [];
-    return categories
-      .filter((c) => c.toLowerCase().includes(trimmedQuery))
-      .slice(0, 3);
-  }, [categories, trimmedQuery]);
+  const matchingCategories = useMemo(
+    () => (trimmedQuery ? categories.filter((c) => c.toLowerCase().includes(trimmedQuery)).slice(0, 3) : []),
+    [categories, trimmedQuery],
+  );
 
   const matchingProducts = useMemo(() => {
     if (!trimmedQuery) return [];
-    const startsWithMatches: Product[] = [];
-    const containsMatches: Product[] = [];
-
+    const startsWith: Product[] = [];
+    const contains: Product[] = [];
     for (const p of products) {
-      const nameLower = p.name.toLowerCase();
-      const catLower = p.category.toLowerCase();
-      const skuLower = (p.sku ?? "").toLowerCase();
-      const descLower = p.description.toLowerCase();
-      if (nameLower.startsWith(trimmedQuery)) {
-        startsWithMatches.push(p);
-      } else if (
-        nameLower.includes(trimmedQuery) ||
-        catLower.includes(trimmedQuery) ||
-        skuLower.includes(trimmedQuery) ||
-        descLower.includes(trimmedQuery)
-      ) {
-        containsMatches.push(p);
-      }
+      if (p.name.toLowerCase().startsWith(trimmedQuery)) startsWith.push(p);
+      else if (
+        p.name.toLowerCase().includes(trimmedQuery) ||
+        p.category.toLowerCase().includes(trimmedQuery) ||
+        (p.sku ?? "").toLowerCase().includes(trimmedQuery) ||
+        p.description.toLowerCase().includes(trimmedQuery)
+      ) contains.push(p);
     }
-
-    return [...startsWithMatches, ...containsMatches].slice(0, 6);
+    return [...startsWith, ...contains].slice(0, 6);
   }, [products, trimmedQuery]);
 
-  const megaMenuProducts = useMemo(() => {
-    if (!hoveredDept) return [];
-    return products
-      .filter((p) => p.category === hoveredDept)
-      .slice(0, 4);
-  }, [hoveredDept, products]);
-
-  useEffect(() => {
-    setHighlightedIndex(-1);
-  }, [trimmedQuery]);
+  useEffect(() => setHighlightedIndex(-1), [trimmedQuery]);
 
   const showDropdown = suggestionsOpen && trimmedQuery.length > 0;
-
-  const initials = currentUser
-    ? currentUser.name
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? "")
-        .join("")
-    : "";
+  const cartAriaLabel = `Cart, ${count} ${count === 1 ? "item" : "items"}`;
 
   const showCatalog = () =>
     document.getElementById("all-products")?.scrollIntoView?.({ behavior: "smooth" }) ??
     document.getElementById("catalog")?.scrollIntoView?.({ behavior: "smooth" });
 
-  const cartAriaLabel = `Cart, ${count} ${count === 1 ? "item" : "items"}`;
-
   const handleSelectProductOption = (product: Product) => {
     setSuggestionsOpen(false);
-    setHoveredDept(null);
-    if (onQuickView) {
-      onQuickView(product);
-    } else {
+    if (onQuickView) onQuickView(product);
+    else {
       onQueryChange(product.name);
       showCatalog();
     }
@@ -252,9 +129,7 @@ export function Header({
       setHighlightedIndex((idx) => (idx + 1) % matchingProducts.length);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setHighlightedIndex((idx) =>
-        idx <= 0 ? matchingProducts.length - 1 : idx - 1,
-      );
+      setHighlightedIndex((idx) => (idx <= 0 ? matchingProducts.length - 1 : idx - 1));
     } else if (e.key === "Enter" && highlightedIndex >= 0) {
       e.preventDefault();
       const chosen = matchingProducts[highlightedIndex];
@@ -263,55 +138,30 @@ export function Header({
   };
 
   return (
-    <>
-      <div
-        ref={stickyHeaderRef}
-        className={`sticky top-0 z-30 text-white transition-colors duration-200 ${
-          scrolled
-            ? "bg-[#123C70]/85 shadow-md backdrop-blur-md"
-            : "bg-[#123C70] shadow-sm"
-        }`}
-      >
-        {/* Row 1: Brand + Search + Account / Cart */}
-        <header>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-2.5 px-3.5 py-2.5 sm:gap-x-5 sm:gap-y-3 sm:px-6">
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle departments menu"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white transition hover:bg-white/10 sm:h-9 sm:w-9 md:hidden"
-            >
-              {mobileMenuOpen ? (
-                <CloseIcon className="h-4 w-4" />
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
-            </button>
-
-            <a
-              href="#top"
-              onClick={() => onCategoryChange("")}
-              className="text-lg font-extrabold tracking-tight text-white sm:text-2xl"
-            >
-              Urban<span className="font-bold text-[#F5B82E]">Market</span>
-            </a>
-          </div>
-
-          <div
-            ref={searchBoxRef}
-            className="relative order-last w-full md:order-none md:max-w-xl md:flex-1"
+    <div className="sticky top-0 z-30 bg-white shadow-[0_1px_0_0_#E6ECF3]">
+      <header>
+        <div className="mx-auto flex max-w-[1320px] items-center gap-2.5 px-4 py-3 sm:gap-4 sm:px-6 lg:gap-5">
+          {/* CG Digital style wordmark */}
+          <a
+            href="#top"
+            onClick={() => onCategoryChange("")}
+            aria-label="CG Digital home"
+            className="flex shrink-0 items-center gap-1.5"
           >
+            <span className="text-[22px] font-black tracking-[-0.06em] text-[#0E3C7A] sm:text-[27px]">CG</span>
+            <span aria-hidden="true" className="h-6 w-px bg-[#0E3C7A]/45 sm:h-7" />
+            <span className="text-[13px] font-bold tracking-[0.02em] text-[#1167AA] sm:text-[15px]">DIGITAL</span>
+          </a>
+
+          {/* Rounded light-gray search with navy circular submit */}
+          <div ref={searchBoxRef} className="relative min-w-0 flex-1">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 setSuggestionsOpen(false);
                 showCatalog();
               }}
-              className="flex w-full items-center rounded-xl border border-white/15 bg-white p-1 pl-4 shadow-xs transition focus-within:ring-2 focus-within:ring-[#F5B82E]"
+              className="flex h-11 w-full items-center rounded-full bg-[#F1F4F8] pl-4 pr-1 transition focus-within:ring-2 focus-within:ring-[#0E3C7A]/25"
             >
               <input
                 ref={searchInputRef}
@@ -326,13 +176,13 @@ export function Header({
                   onQueryChange(e.target.value);
                   setSuggestionsOpen(true);
                 }}
-                placeholder="Search appliances, TVs, mobiles..."
-                className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-[#202B3C] placeholder:text-[#687386] outline-none"
+                placeholder="Search TV, AC, fridge..."
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-[#17212F] placeholder:text-[#7A8798] outline-none"
               />
               <button
                 type="submit"
                 aria-label="Search"
-                className="flex h-9 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F5B82E] text-[#202B3C] transition hover:bg-[#e5a920]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E3C7A] text-white transition hover:bg-[#0A2F63]"
               >
                 <SearchIcon className="h-4 w-4" />
               </button>
@@ -342,13 +192,11 @@ export function Header({
               <div
                 role="listbox"
                 aria-label="Search suggestions"
-                className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-[#E5E9F0] bg-white text-[#202B3C] shadow-xl"
+                className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#E6ECF3] bg-white shadow-xl"
               >
                 {matchingCategories.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E5E9F0] bg-[#F5F7FA] px-4 py-2.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-[#687386]">
-                      Categories:
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF3] bg-[#F8FAFC] px-4 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-[#7A8798]">Categories:</span>
                     {matchingCategories.map((cat) => (
                       <button
                         key={cat}
@@ -359,7 +207,7 @@ export function Header({
                           setSuggestionsOpen(false);
                           showCatalog();
                         }}
-                        className="rounded-md border border-[#E5E9F0] bg-white px-2.5 py-1 text-xs font-medium text-[#202B3C] transition hover:border-[#123C70]"
+                        className="rounded-full border border-[#E6ECF3] bg-white px-2.5 py-1 text-xs font-medium text-[#17212F] hover:border-[#0E3C7A]"
                       >
                         {cat}
                       </button>
@@ -368,45 +216,27 @@ export function Header({
                 )}
 
                 {matchingProducts.length === 0 ? (
-                  <p className="px-4 py-3 text-xs text-[#687386]">
-                    No quick suggestions for &ldquo;{query.trim()}&rdquo;.
-                  </p>
+                  <p className="px-4 py-3 text-xs text-[#7A8798]">No quick suggestions for &ldquo;{query.trim()}&rdquo;.</p>
                 ) : (
-                  <ul className="max-h-72 divide-y divide-[#E5E9F0] overflow-y-auto">
-                    {matchingProducts.map((product, index) => {
-                      const outOfStock =
-                        typeof product.stock === "number" && product.stock <= 0;
-                      const isHighlighted = index === highlightedIndex;
-                      return (
-                        <li key={product.id} role="option" aria-selected={isHighlighted}>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectProductOption(product)}
-                            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
-                              isHighlighted ? "bg-[#F5F7FA]" : "hover:bg-[#F5F7FA]"
-                            }`}
-                          >
-                            <img
-                              src={product.image}
-                              alt=""
-                              className="h-11 w-11 shrink-0 rounded-md border border-[#E5E9F0] bg-[#F5F7FA] object-cover"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-[#202B3C]">
-                                {product.name}
-                              </p>
-                              <p className="text-[11px] text-[#687386]">
-                                {product.category}
-                                {outOfStock ? " | Out of stock" : ""}
-                              </p>
-                            </div>
-                            <span className="shrink-0 text-xs font-semibold text-[#123C70]">
-                              {formatPrice(product.price)}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
+                  <ul className="max-h-72 divide-y divide-[#E6ECF3] overflow-y-auto">
+                    {matchingProducts.map((product, index) => (
+                      <li key={product.id} role="option" aria-selected={index === highlightedIndex}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectProductOption(product)}
+                          className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
+                            index === highlightedIndex ? "bg-[#F1F4F8]" : "hover:bg-[#F8FAFC]"
+                          }`}
+                        >
+                          <img src={product.image} alt="" className="h-11 w-11 shrink-0 rounded-lg bg-[#F1F4F8] object-cover" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-[#17212F]">{product.name}</p>
+                            <p className="text-[11px] text-[#7A8798]">{product.category}</p>
+                          </div>
+                          <span className="shrink-0 text-xs font-semibold text-[#0E3C7A]">{formatPrice(product.price)}</span>
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 )}
 
@@ -416,32 +246,45 @@ export function Header({
                     setSuggestionsOpen(false);
                     showCatalog();
                   }}
-                  className="flex w-full items-center justify-between border-t border-[#E5E9F0] bg-[#F5F7FA] px-4 py-2.5 text-xs font-semibold text-[#123C70] hover:bg-[#e9eef5]"
+                  className="flex w-full items-center justify-between border-t border-[#E6ECF3] bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#0E3C7A] hover:bg-[#EEF2F7]"
                 >
                   <span>View all results for &ldquo;{query.trim()}&rdquo;</span>
-                  <span>&rarr;</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          {/* Yellow "Find my product" pill (CG Digital signature CTA) */}
+          <button
+            type="button"
+            onClick={() => {
+              setSuggestionsOpen(false);
+              showCatalog();
+            }}
+            className="hidden h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#FFC62A] px-5 text-[13px] font-bold text-[#17212F] transition hover:bg-[#F5B81E] lg:inline-flex"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+              <path d="m12 2 1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2ZM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15Z" />
+            </svg>
+            <span>Find my product</span>
+          </button>
 
+          {/* Account / orders / admin / cart / menu */}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             {currentUser ? (
-              <div className="flex items-center gap-1 sm:gap-1.5">
-                <div className="hidden items-center gap-2 rounded-lg bg-white/10 py-1 pl-1.5 pr-2.5 lg:flex">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F5B82E] text-[10px] font-bold text-[#202B3C]">
-                    {initials || <UserIcon className="h-3 w-3" />}
+              <div className="flex items-center gap-0.5 sm:gap-1">
+                <div className="hidden items-center gap-1.5 rounded-full bg-[#F1F4F8] py-1 pl-1 pr-2.5 xl:flex">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0E3C7A] text-[11px] font-bold text-white">
+                    {currentUser.name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("")}
                   </span>
-                  <span className="max-w-[95px] truncate text-xs font-semibold text-white">
-                    {currentUser.name}
-                  </span>
+                  <span className="max-w-[90px] truncate text-xs font-semibold text-[#17212F]">{currentUser.name}</span>
                 </div>
                 {onOpenOrders && currentUser.role !== "admin" && (
                   <button
                     type="button"
                     onClick={onOpenOrders}
-                    className="hidden rounded-lg px-2.5 py-2 text-xs font-medium text-white/90 transition hover:bg-white/10 hover:text-white sm:inline-flex"
+                    className="hidden rounded-full px-2.5 py-2 text-xs font-medium text-[#0E3C7A] hover:bg-[#F1F4F8] sm:inline-flex"
                   >
                     Orders{orderCount > 0 ? ` (${orderCount})` : ""}
                   </button>
@@ -451,10 +294,10 @@ export function Header({
                     type="button"
                     onClick={onToggleAdmin}
                     aria-pressed={adminView}
-                    className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                       adminView
-                        ? "border-[#F5B82E] bg-[#F5B82E] text-[#202B3C]"
-                        : "border-white/30 bg-white/10 text-white hover:bg-white/20"
+                        ? "bg-[#0E3C7A] text-white"
+                        : "border border-[#D6E0EC] text-[#0E3C7A] hover:bg-[#F1F4F8]"
                     }`}
                   >
                     {adminView ? "Storefront" : "Admin Panel"}
@@ -463,29 +306,20 @@ export function Header({
                 <button
                   type="button"
                   onClick={signOut}
-                  className="rounded-lg px-2 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/10 hover:text-white sm:px-2.5 sm:py-2 sm:text-xs"
+                  className="hidden rounded-full px-2.5 py-2 text-xs font-medium text-[#607487] hover:bg-[#F1F4F8] sm:inline-flex"
                 >
                   Sign out
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => openAuthModal({ mode: "signin" })}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-white/90 transition hover:bg-white/10 hover:text-white sm:gap-1.5 sm:px-2.5 sm:py-2 sm:text-sm"
-                >
-                  <UserIcon className="h-4 w-4" />
-                  <span>Sign in</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal({ mode: "signup" })}
-                  className="hidden rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:inline-flex"
-                >
-                  Sign up
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => openAuthModal({ mode: "signin" })}
+                aria-label="Sign in"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[#17212F] transition hover:bg-[#F1F4F8]"
+              >
+                <UserIcon className="h-5 w-5" />
+              </button>
             )}
 
             {currentUser?.role !== "admin" && (
@@ -496,215 +330,116 @@ export function Header({
                 aria-expanded={cartOpen}
                 aria-controls="cart-drawer"
                 aria-label={cartAriaLabel}
-                className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 sm:px-3 sm:text-sm"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#17212F] transition hover:bg-[#F1F4F8]"
               >
-                <span className="relative inline-flex items-center justify-center">
-                  <CartIcon className="h-5 w-5 shrink-0" />
-                  {count > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-2 -top-2 inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-[5px] bg-[#D11A1A] px-1 text-[11px] font-bold leading-none text-white ring-2 ring-[#123C70]"
-                    >
-                      {count}
-                    </span>
-                  )}
-                </span>
-                {cartName !== DEFAULT_CART_NAME && (
-                  <span aria-hidden="true" className="max-w-[82px] truncate sm:max-w-[110px]">
-                    {cartName}
+                <CartIcon className="h-5 w-5" />
+                {count > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E02323] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white"
+                  >
+                    {count}
                   </span>
+                )}
+                {cartName !== DEFAULT_CART_NAME && (
+                  <span className="sr-only">{cartName}</span>
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle menu"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#17212F] transition hover:bg-[#F1F4F8]"
+            >
+              {mobileMenuOpen ? (
+                <CloseIcon className="h-5 w-5" />
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <nav
-          aria-label="Mobile departments"
-          className="border-t border-white/10 bg-[#0E315C] px-4 py-3 md:hidden"
-        >
-          <div className="flex flex-wrap gap-1.5">
-            {["", ...categories].map((c) => {
-              const active = category === c;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => {
-                    onCategoryChange(c);
-                    setMobileMenuOpen(false);
-                    showCatalog();
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? "bg-[#F5B82E] font-bold text-[#202B3C]"
-                      : "bg-white/10 text-white hover:bg-white/20"
-                  }`}
-                >
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded ${
-                      active ? "bg-white/90" : "bg-white/95"
-                    }`}
-                  >
-                    <CategoryStickerIcon category={c} active={false} className="h-3.5 w-3.5" />
-                  </span>
-                  <span>{c || "All Products"}</span>
-                </button>
-              );
-            })}
-          </div>
-          {currentUser && currentUser.role !== "admin" && onOpenOrders && (
-            <div className="mt-2.5 flex flex-wrap gap-2 border-t border-white/10 pt-2.5">
+      {/* Clean white category navigation row */}
+      <nav aria-label="Departments" className="hidden border-t border-[#EEF2F6] md:block">
+        <div className="mx-auto flex max-w-[1320px] items-center gap-6 overflow-x-auto px-6 py-2">
+          {["", ...categories].map((c) => {
+            const active = category === c;
+            return (
               <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  onCategoryChange(c);
+                  showCatalog();
+                }}
+                className={`shrink-0 border-b-2 pb-1 text-[13px] font-medium transition ${
+                  active
+                    ? "border-[#0E3C7A] font-bold text-[#0E3C7A]"
+                    : "border-transparent text-[#4B586B] hover:text-[#0E3C7A]"
+                }`}
+              >
+                {c || "All Products"}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Mobile drawer */}
+      {mobileMenuOpen && (
+        <nav aria-label="Mobile departments" className="border-t border-[#EEF2F6] bg-white px-4 py-3 md:hidden">
+          <div className="flex flex-wrap gap-2">
+            {["", ...categories].map((c) => (
+              <button
+                key={c}
                 type="button"
                 onClick={() => {
+                  onCategoryChange(c);
                   setMobileMenuOpen(false);
-                  onOpenOrders();
+                  showCatalog();
                 }}
-                className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+                className={`rounded-full px-3.5 py-2 text-xs font-semibold ${
+                  category === c ? "bg-[#0E3C7A] text-white" : "bg-[#F1F4F8] text-[#17212F]"
+                }`}
               >
-                My Orders{orderCount > 0 ? ` (${orderCount})` : ""}
+                {c || "All Products"}
               </button>
-            </div>
+            ))}
+          </div>
+          {currentUser && currentUser.role !== "admin" && onOpenOrders && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenOrders();
+              }}
+              className="mt-3 rounded-full bg-[#FFC62A] px-4 py-2 text-xs font-bold text-[#17212F]"
+            >
+              My Orders{orderCount > 0 ? ` (${orderCount})` : ""}
+            </button>
+          )}
+          {currentUser && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                signOut();
+              }}
+              className="ml-2 mt-3 rounded-full border border-[#D6E0EC] px-4 py-2 text-xs font-semibold text-[#4B586B]"
+            >
+              Sign out
+            </button>
           )}
         </nav>
       )}
     </div>
-
-    {/* Row 2: Deep Blue Department Navigation (slides upward & clips at Row 1 edge on scroll down, slides back down on scroll up) */}
-    <div
-      className="hidden md:block"
-      style={{ height: navHeight }}
-    >
-      <div
-        ref={navWrapperRef}
-        onMouseLeave={() => setHoveredDept(null)}
-        style={{ top: headerHeight }}
-        className={`fixed inset-x-0 z-20 ${
-          deptVisible ? "pointer-events-auto" : "pointer-events-none"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <div
-            ref={deptBarRef}
-            style={
-              followOffset !== null
-                ? { transform: `translate3d(0, ${followOffset}px, 0)` }
-                : undefined
-            }
-            className={`text-white will-change-transform ${
-              scrolled ? "bg-[#0E315C]/85 shadow-md backdrop-blur-md" : "bg-[#0E315C]"
-            } ${
-              followOffset === null
-                ? `transition-transform duration-300 ease-out ${
-                    deptVisible ? "translate-y-0" : "-translate-y-full"
-                  }`
-                : ""
-            }`}
-          >
-            <nav
-              aria-label="Departments"
-              className={`mx-auto flex max-w-7xl items-center overflow-x-auto px-4 py-1.5 sm:px-6 ${
-                categories.length >= 7
-                  ? "justify-between gap-3 lg:gap-4"
-                  : "justify-start gap-6 sm:gap-8"
-              }`}
-            >
-              {["", ...categories].map((c) => {
-                const active = category === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={active}
-                    onMouseEnter={() => setHoveredDept(c || null)}
-                    onFocus={() => setHoveredDept(c || null)}
-                    onClick={() => {
-                      setHoveredDept(null);
-                      onCategoryChange(c);
-                      showCatalog();
-                    }}
-                    className={`group flex shrink-0 flex-col items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
-                      active
-                        ? "bg-white/10 text-[#F5B82E]"
-                        : "text-white/90 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-lg shadow-2xs transition group-hover:-translate-y-0.5 ${
-                        active
-                          ? "bg-[#F5B82E] ring-2 ring-[#F5B82E]/40"
-                          : "bg-white/95"
-                      }`}
-                    >
-                      <CategoryStickerIcon category={c} active={active} className="h-[18px] w-[18px]" />
-                    </span>
-                    <span>{c || "All Products"}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
-
-        {/* Department Mega-Menu Preview (outside overflow-hidden so it drops cleanly below Row 2) */}
-        {deptVisible && hoveredDept && megaMenuProducts.length > 0 && (
-          <div className="border-b border-[#E5E9F0] bg-white text-[#202B3C] shadow-xl">
-            <div className="mx-auto max-w-7xl px-6 py-5">
-              <div className="mb-3 flex items-center justify-between border-b border-[#E5E9F0] pb-2.5">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#123C70]">
-                    {hoveredDept}
-                  </p>
-                  <p className="text-xs text-[#687386]">
-                    Popular picks in {hoveredDept}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onCategoryChange(hoveredDept);
-                    setHoveredDept(null);
-                    showCatalog();
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#123C70] hover:underline"
-                >
-                  <span>Shop all {hoveredDept}</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="grid grid-cols-4 gap-4">
-                {megaMenuProducts.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectProductOption(item)}
-                    className="group flex items-center gap-3 rounded-lg border border-[#E5E9F0] bg-white p-2.5 text-left transition hover:border-[#123C70]/40 hover:bg-[#F5F7FA]"
-                  >
-                    <img
-                      src={item.image}
-                      alt=""
-                      className="h-12 w-12 shrink-0 rounded-md bg-[#F5F7FA] object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-[#202B3C] group-hover:text-[#123C70]">
-                        {item.name}
-                      </p>
-                      <p className="mt-0.5 text-xs font-bold text-[#123C70]">
-                        {formatPrice(item.price)}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-    </>
   );
 }

@@ -1,6 +1,6 @@
 const CATEGORY_TINTS = [
-  { card: "bg-[#EEF5FC]", pill: "bg-[#EEF5FC] text-[#123C70]", border: "border-[#D6E6F7]" },
-  { card: "bg-[#EAF5EF]", pill: "bg-[#EAF5EF] text-[#16865B]", border: "border-[#CCE7D8]" },
+  { card: "bg-[#EEF5FC]", pill: "bg-[#EEF5FC] text-[#1167AA]", border: "border-[#D6E6F7]" },
+  { card: "bg-[#EAF5EF]", pill: "bg-[#EAF5EF] text-[#0F8A4F]", border: "border-[#CCE7D8]" },
   { card: "bg-[#FEF7E6]", pill: "bg-[#FEF7E6] text-[#9A6700]", border: "border-[#F7E5B7]" },
   { card: "bg-[#F3EEFA]", pill: "bg-[#F3EEFA] text-[#5B3D99]", border: "border-[#E3D6F5]" },
   { card: "bg-[#FCEEF2]", pill: "bg-[#FCEEF2] text-[#A62849]", border: "border-[#F5D3DD]" },

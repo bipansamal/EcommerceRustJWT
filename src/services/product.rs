@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sqlx::{MySql, MySqlPool, QueryBuilder};
+use sqlx::{Postgres, PgPool, QueryBuilder};
 use uuid::Uuid;
 
 use crate::{
@@ -12,9 +12,9 @@ use crate::{
     services::upload::{insert_image_in_tx, ParsedUpload},
 };
 
-const PRODUCT_SELECT_ALL: &str = "SELECT id, name, description, CAST(price AS CHAR) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS CHAR) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products";
-const PRODUCT_SELECT_BY_ID_ADMIN: &str = "SELECT id, name, description, CAST(price AS CHAR) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS CHAR) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products WHERE id = ?";
-const PRODUCT_SELECT_BY_ID_PUBLIC: &str = "SELECT id, name, description, CAST(price AS CHAR) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS CHAR) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products WHERE id = ? AND is_active = TRUE";
+const PRODUCT_SELECT_ALL: &str = "SELECT id, name, description, CAST(price AS TEXT) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS TEXT) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products";
+const PRODUCT_SELECT_BY_ID_ADMIN: &str = "SELECT id, name, description, CAST(price AS TEXT) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS TEXT) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products WHERE id = $1";
+const PRODUCT_SELECT_BY_ID_PUBLIC: &str = "SELECT id, name, description, CAST(price AS TEXT) AS price_str, stock, category, image_url, sku, is_active, tax_enabled, tax_rate_id, tax_type, CAST(tax_percentage AS TEXT) AS tax_percentage_str, price_includes_tax, created_by, created_at, updated_at FROM products WHERE id = $1 AND is_active = TRUE";
 
 const MAX_PRICE_CENTS: i64 = 999_999_999_999; // 9,999,999,999.99 for DECIMAL(12, 2)
 
@@ -140,12 +140,12 @@ fn resolve_sort_clause(sort: Option<&str>) -> Result<&'static str, AppError> {
 }
 
 fn push_product_filters(
-    qb: &mut QueryBuilder<MySql>,
+    qb: &mut QueryBuilder<Postgres>,
     query: &ProductListQuery,
     include_inactive_flag: bool,
 ) -> Result<(), AppError> {
     let mut has_where = false;
-    let mut add_cond = |qb: &mut QueryBuilder<MySql>| {
+    let mut add_cond = |qb: &mut QueryBuilder<Postgres>| {
         if has_where {
             qb.push(" AND ");
         } else {
@@ -218,7 +218,7 @@ fn push_product_filters(
 // ==============================
 
 pub async fn list_products(
-    pool: &MySqlPool,
+    pool: &PgPool,
     query: ProductListQuery,
     is_admin_view: bool,
 ) -> Result<(Vec<Product>, PaginationMeta), AppError> {
@@ -238,7 +238,7 @@ pub async fn list_products(
     let offset = (page - 1) as i64 * limit as i64;
 
     // Count total matching rows
-    let mut count_qb: QueryBuilder<MySql> = QueryBuilder::new("SELECT COUNT(*) FROM products");
+    let mut count_qb: QueryBuilder<Postgres> = QueryBuilder::new("SELECT COUNT(*) FROM products");
     push_product_filters(&mut count_qb, &query, is_admin_view)?;
 
     let (total,): (i64,) = count_qb
@@ -248,7 +248,7 @@ pub async fn list_products(
         .map_err(AppError::internal_db)?;
 
     // Fetch paginated rows
-    let mut data_qb: QueryBuilder<MySql> = QueryBuilder::new(PRODUCT_SELECT_ALL);
+    let mut data_qb: QueryBuilder<Postgres> = QueryBuilder::new(PRODUCT_SELECT_ALL);
     push_product_filters(&mut data_qb, &query, is_admin_view)?;
     data_qb.push(" ORDER BY ");
     data_qb.push(sort_clause);
@@ -286,7 +286,7 @@ pub async fn list_products(
 // LIST CATEGORIES
 // ==============================
 
-pub async fn list_categories(pool: &MySqlPool) -> Result<Vec<String>, AppError> {
+pub async fn list_categories(pool: &PgPool) -> Result<Vec<String>, AppError> {
     let rows: Vec<(String,)> = sqlx::query_as(
         "SELECT DISTINCT category
          FROM products
@@ -305,7 +305,7 @@ pub async fn list_categories(pool: &MySqlPool) -> Result<Vec<String>, AppError> 
 // ==============================
 
 pub async fn get_product_by_id(
-    pool: &MySqlPool,
+    pool: &PgPool,
     product_id: &str,
     include_inactive: bool,
 ) -> Result<Product, AppError> {
@@ -466,7 +466,7 @@ pub fn parse_update_product_form(
 // ==============================
 
 pub async fn create_product(
-    pool: &MySqlPool,
+    pool: &PgPool,
     admin_id: &str,
     request: CreateProductRequest,
 ) -> Result<Product, AppError> {
@@ -476,7 +476,7 @@ pub async fn create_product(
 /// Atomically stores an optional uploaded image in `product_images`, assigns its URL
 /// automatically to `image_url`, and inserts the product in a single MySQL transaction.
 pub async fn create_product_with_image(
-    pool: &MySqlPool,
+    pool: &PgPool,
     admin_id: &str,
     request: CreateProductRequest,
     image_file: Option<ParsedUpload>,
@@ -521,7 +521,7 @@ pub async fn create_product_with_image(
         "INSERT INTO products
             (id, name, description, price, stock, category, image_url, sku, is_active,
              tax_enabled, tax_rate_id, tax_type, tax_percentage, price_includes_tax, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4::NUMERIC, $5, $6, $7, $8, $9, $10, $11, $12, $13::NUMERIC, $14, $15)",
     )
     .bind(&product_id)
     .bind(&name)
@@ -558,7 +558,7 @@ pub async fn create_product_with_image(
 // ==============================
 
 pub async fn replace_product(
-    pool: &MySqlPool,
+    pool: &PgPool,
     product_id: &str,
     request: CreateProductRequest,
 ) -> Result<Product, AppError> {
@@ -573,8 +573,8 @@ pub async fn replace_product(
 
     let result = sqlx::query(
         "UPDATE products
-         SET name = ?, description = ?, price = ?, stock = ?, category = ?, image_url = ?, sku = ?, is_active = ?
-         WHERE id = ?",
+         SET name = $1, description = $2, price = $3::NUMERIC, stock = $4, category = $5, image_url = $6, sku = $7, is_active = $8
+         WHERE id = $9",
     )
     .bind(&name)
     .bind(&description)
@@ -597,7 +597,7 @@ pub async fn replace_product(
 
     if result.rows_affected() == 0 {
         // Distinguish "not found" from "matched but values identical"
-        let exists = sqlx::query("SELECT id FROM products WHERE id = ?")
+        let exists = sqlx::query("SELECT id FROM products WHERE id = $1")
             .bind(product_id)
             .fetch_optional(pool)
             .await
@@ -615,7 +615,7 @@ pub async fn replace_product(
 // ==============================
 
 pub async fn update_product_with_image(
-    pool: &MySqlPool,
+    pool: &PgPool,
     admin_id: &str,
     product_id: &str,
     request: UpdateProductRequest,
@@ -693,9 +693,9 @@ pub async fn update_product_with_image(
 
     sqlx::query(
         "UPDATE products
-         SET name = ?, description = ?, price = ?, stock = ?, category = ?, image_url = ?, sku = ?, is_active = ?,
-             tax_enabled = ?, tax_rate_id = ?, tax_type = ?, tax_percentage = ?, price_includes_tax = ?
-         WHERE id = ?",
+         SET name = $1, description = $2, price = $3::NUMERIC, stock = $4, category = $5, image_url = $6, sku = $7, is_active = $8,
+             tax_enabled = $9, tax_rate_id = $10, tax_type = $11, tax_percentage = $12::NUMERIC, price_includes_tax = $13
+         WHERE id = $14",
     )
     .bind(&name)
     .bind(&description)
@@ -741,11 +741,11 @@ fn extract_upload_id(image_url: &str) -> Option<&str> {
     Some(id)
 }
 
-pub async fn delete_product(pool: &MySqlPool, product_id: &str) -> Result<(), AppError> {
+pub async fn delete_product(pool: &PgPool, product_id: &str) -> Result<(), AppError> {
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     let row: Option<(Option<String>,)> =
-        sqlx::query_as("SELECT image_url FROM products WHERE id = ?")
+        sqlx::query_as("SELECT image_url FROM products WHERE id = $1")
             .bind(product_id)
             .fetch_optional(&mut *tx)
             .await
@@ -755,14 +755,14 @@ pub async fn delete_product(pool: &MySqlPool, product_id: &str) -> Result<(), Ap
         return Err(AppError::NotFound("Product not found".to_string()));
     };
 
-    sqlx::query("DELETE FROM products WHERE id = ?")
+    sqlx::query("DELETE FROM products WHERE id = $1")
         .bind(product_id)
         .execute(&mut *tx)
         .await
         .map_err(AppError::internal_db)?;
 
     if let Some(image_id) = image_url.as_deref().and_then(extract_upload_id) {
-        sqlx::query("DELETE FROM product_images WHERE id = ?")
+        sqlx::query("DELETE FROM product_images WHERE id = $1")
             .bind(image_id)
             .execute(&mut *tx)
             .await
@@ -778,7 +778,7 @@ pub async fn delete_product(pool: &MySqlPool, product_id: &str) -> Result<(), Ap
 // ADMIN DASHBOARD STATS
 // ==============================
 
-pub async fn get_dashboard_stats(pool: &MySqlPool) -> Result<(i64, i64, i64, i64), AppError> {
+pub async fn get_dashboard_stats(pool: &PgPool) -> Result<(i64, i64, i64, i64), AppError> {
     let (total_users,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
         .fetch_one(pool)
         .await
@@ -787,8 +787,8 @@ pub async fn get_dashboard_stats(pool: &MySqlPool) -> Result<(i64, i64, i64, i64
     let (total_products, active_products, low_stock_products): (i64, i64, i64) = sqlx::query_as(
         "SELECT
             COUNT(*),
-            CAST(COALESCE(SUM(CASE WHEN is_active = TRUE THEN 1 ELSE 0 END), 0) AS SIGNED),
-            CAST(COALESCE(SUM(CASE WHEN is_active = TRUE AND stock <= 5 THEN 1 ELSE 0 END), 0) AS SIGNED)
+            CAST(COALESCE(SUM(CASE WHEN is_active = TRUE THEN 1 ELSE 0 END), 0) AS BIGINT),
+            CAST(COALESCE(SUM(CASE WHEN is_active = TRUE AND stock <= 5 THEN 1 ELSE 0 END), 0) AS BIGINT)
          FROM products",
     )
     .fetch_one(pool)

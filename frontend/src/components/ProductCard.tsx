@@ -85,15 +85,15 @@ export function ProductCard({
     <li className={listItemClassName}>
       <ContainerTag
         aria-labelledby={headingId}
-        className="group flex h-full flex-col rounded-xl border border-[#E5E9F0] bg-white p-2.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#123C70]/40 hover:shadow-[0_14px_30px_-14px_rgba(18,60,112,0.18)] sm:p-4"
+        className="group flex h-full flex-col rounded-[14px] border border-[#E3EBF2] bg-[#F5F8FB] p-2.5 transition duration-200 hover:border-[#1167AA]/40 hover:bg-white sm:p-4"
       >
         {/* Image Window with Subtle Interactive Hover Overlay */}
-        <div className="relative overflow-hidden rounded-lg bg-[#F5F7FA]">
+        <div className="relative overflow-hidden rounded-[10px] bg-transparent">
           <button
             type="button"
             onClick={() => onQuickView(product)}
             aria-label={viewAriaLabel}
-            className="block aspect-square w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70] sm:aspect-[4/3]"
+            className="block aspect-square w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1167AA] sm:aspect-[4/3]"
           >
             <img
               src={product.image}
@@ -112,16 +112,20 @@ export function ProductCard({
           </button>
 
           {rankBadge ? (
-            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-[#123C70] px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-[#1167AA] px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
               {rankBadge}
             </span>
           ) : discountPct > 0 ? (
-            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-[#F5B82E] px-2 py-0.5 text-[11px] font-bold text-[#202B3C] shadow-2xs">
+            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-[#FFC629] px-2 py-0.5 text-[11px] font-bold text-[#0B2239] shadow-2xs">
               -{discountPct}%
             </span>
           ) : product.badge ? (
-            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md border border-[#E5E9F0] bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#123C70]">
+            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md border border-[#DDE7EF] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#1167AA]">
               {product.badge}
+            </span>
+          ) : product.brand ? (
+            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0B2239] shadow-2xs">
+              {product.brand}
             </span>
           ) : null}
 
@@ -136,10 +140,10 @@ export function ProductCard({
                     ? `Remove ${product.name} from compare`
                     : `Compare ${product.name}`
                 }
-                className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#123C70] ${
+                className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1167AA] ${
                   isComparing
-                    ? "border-[#123C70] bg-[#123C70] text-white opacity-100"
-                    : "border-[#E5E9F0] bg-white/95 text-[#687386] opacity-0 hover:text-[#202B3C] group-hover:opacity-100 focus-visible:opacity-100"
+                    ? "border-[#1167AA] bg-[#1167AA] text-white opacity-100"
+                    : "border-[#E2EAF1] bg-white/95 text-[#607487] opacity-0 hover:text-[#0B2239] group-hover:opacity-100 focus-visible:opacity-100"
                 }`}
               >
                 {isComparing ? "Comparing" : "Compare"}
@@ -151,7 +155,7 @@ export function ProductCard({
             type="button"
             onClick={() => onQuickView(product)}
             tabIndex={-1}
-            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 translate-y-1 rounded-full border border-[#E5E9F0] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#123C70] opacity-0 shadow-xs backdrop-blur-xs transition duration-200 hover:bg-[#123C70] hover:text-white group-hover:translate-y-0 group-hover:opacity-100"
+            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 translate-y-1 rounded-full border border-[#E2EAF1] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#1167AA] opacity-0 shadow-xs backdrop-blur-xs transition duration-200 hover:bg-[#1167AA] hover:text-white group-hover:translate-y-0 group-hover:opacity-100"
           >
             Quick view
           </button>
@@ -159,7 +163,7 @@ export function ProductCard({
 
         {/* Body */}
         <div className="flex flex-1 flex-col pt-3.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#687386]">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#607487]">
             <span
               className={`truncate rounded-md px-2 py-0.5 text-[10px] font-semibold ${categoryTint.pill}`}
             >
@@ -167,11 +171,11 @@ export function ProductCard({
               {product.category}
             </span>
             {product.rating !== undefined && (
-              <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#202B3C]">
-                <StarIcon className="h-3 w-3 text-[#F5B82E]" />
+              <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0B2239]">
+                <StarIcon className="h-3 w-3 text-[#FFC629]" />
                 {product.rating.toFixed(1)}
                 {product.reviewCount ? (
-                  <span className="font-normal text-[#687386]">
+                  <span className="font-normal text-[#607487]">
                     ({product.reviewCount})
                   </span>
                 ) : null}
@@ -181,42 +185,42 @@ export function ProductCard({
 
           <h3
             id={headingId}
-            className="mt-1.5 min-h-[2.5rem] text-sm font-bold leading-snug text-[#202B3C] sm:mt-2 sm:min-h-[2.75rem] sm:text-[15px]"
+            className="mt-1.5 min-h-[2.5rem] text-sm font-bold leading-snug text-[#0B2239] sm:mt-2 sm:min-h-[2.75rem] sm:text-[15px]"
           >
             <button
               type="button"
               onClick={() => onQuickView(product)}
-              className="line-clamp-2 text-left transition hover:text-[#123C70]"
+              className="line-clamp-2 text-left transition hover:text-[#1167AA]"
             >
               {product.name}
             </button>
           </h3>
 
           {featureLine ? (
-            <p className="mt-0.5 hidden line-clamp-1 text-[11px] text-[#687386] sm:block">
+            <p className="mt-0.5 hidden line-clamp-1 text-[11px] text-[#607487] sm:block">
               {featureLine}
             </p>
           ) : emiMonthly > 0 ? (
-            <p className="mt-0.5 hidden text-[11px] font-medium text-[#123C70]/80 sm:block">
+            <p className="mt-0.5 hidden text-[11px] font-medium text-[#1167AA]/80 sm:block">
               EMI from Rs. {emiMonthly.toLocaleString("en-IN")}/mo
             </p>
           ) : null}
 
-          <div className="mt-auto border-t border-[#F5F7FA] pt-2.5 sm:pt-3">
+          <div className="mt-auto border-t border-[#F4F7FA] pt-2.5 sm:pt-3">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-1 sm:gap-1.5">
-                  <span className="text-sm font-bold tracking-tight text-[#202B3C] sm:text-base">
+                  <span className="text-sm font-bold tracking-tight text-[#0B2239] sm:text-base">
                     {formatPrice(product.price)}
                   </span>
                   {product.originalPrice && (
-                    <span className="text-xs text-[#687386] line-through">
+                    <span className="text-xs text-[#607487] line-through">
                       {formatPrice(product.originalPrice)}
                     </span>
                   )}
                 </div>
                 {product.taxEnabled && product.taxPercentage !== undefined && (
-                  <p className="mt-0.5 text-[10px] font-medium text-[#687386]">
+                  <p className="mt-0.5 text-[10px] font-medium text-[#607487]">
                     {product.priceIncludesTax
                       ? `Incl. ${product.taxPercentage}% ${product.taxType ?? "VAT"}`
                       : `+${product.taxPercentage}% ${product.taxType ?? "VAT"}`}
@@ -230,7 +234,7 @@ export function ProductCard({
                         ? "text-rose-600"
                         : product.stock <= 5
                           ? "text-amber-700"
-                          : "text-[#16865B]"
+                          : "text-[#0F8A4F]"
                     }`}
                   >
                     {outOfStock
@@ -249,11 +253,11 @@ export function ProductCard({
                       type="button"
                       onClick={() => decrease(product.id)}
                       aria-label={`Decrease ${product.name} quantity in cart`}
-                      className="flex h-8 w-7 items-center justify-center rounded-md border border-[#E5E9F0] bg-white text-xs font-bold text-[#202B3C] transition hover:border-[#123C70]"
+                      className="flex h-8 w-7 items-center justify-center rounded-md border border-[#E2EAF1] bg-white text-xs font-bold text-[#0B2239] transition hover:border-[#1167AA]"
                     >
                       -
                     </button>
-                    <span className="min-w-[1rem] text-center text-xs font-bold text-[#202B3C]">
+                    <span className="min-w-[1rem] text-center text-xs font-bold text-[#0B2239]">
                       {inCart}
                     </span>
                   </>
@@ -266,8 +270,8 @@ export function ProductCard({
                   aria-label={addAriaLabel}
                   className={
                     outOfStock || atMaxInCart
-                      ? "shrink-0 cursor-not-allowed rounded-lg bg-[#F5F7FA] px-2.5 py-1.5 text-[11px] font-semibold text-[#687386]"
-                      : "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#123C70] px-3 text-xs font-semibold text-white transition hover:bg-[#0E315C] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70]"
+                      ? "shrink-0 cursor-not-allowed rounded-full bg-[#E9EBEE] px-3 py-1.5 text-[11px] font-semibold text-[#607487]"
+                      : "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#1167AA] px-3.5 text-xs font-semibold text-white transition hover:bg-[#064C7B] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1167AA]"
                   }
                 >
                   {outOfStock ? (

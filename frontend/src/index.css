@@ -1,34 +1,62 @@
 @import "tailwindcss";
 
+/* Exact Figtree font extracted from cgdigital.com.np (SIL Open Font License) */
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/figtree-latin.woff2") format("woff2");
+}
+
+/* CG Digital design tokens */
 @theme {
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --color-brand-blue: #123c70;
-  --color-brand-blue-dark: #0e315c;
-  --color-brand-yellow: #f5b82e;
-  --color-brand-green: #16865b;
-  --color-surface-light: #f5f7fa;
-  --color-ink-dark: #202b3c;
-  --color-ink-muted: #687386;
-  --color-line-border: #e5e9f0;
+  --font-sans: "Figtree", "Segoe UI", system-ui, sans-serif;
+
+  --color-cg-blue: #1167aa;
+  --color-cg-blue-dark: #064c7b;
+  --color-cg-navy: #1b3d78;
+  --color-cg-bright: #0a85d1;
+  --color-cg-ink: #142b40;
+  --color-cg-deep: #0b2239;
+  --color-cg-text: #42566a;
+  --color-cg-muted: #607487;
+  --color-cg-line: #e2eaf1;
+  --color-cg-surface: #ffffff;
+  --color-cg-background: #f4f7fa;
+  --color-cg-sky: #eaf3fb;
+  --color-cg-sun: #ffc629;
+  --color-cg-sun-soft: #fff0c2;
+  --color-cg-deal: #e0313d;
+  --color-cg-deal-soft: #fff0f1;
+  --color-cg-heart: #e8364f;
+  --color-cg-green: #0f8a4f;
+  --color-cg-radius: 16px;
 }
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: "Figtree", "Segoe UI", system-ui, sans-serif;
     scroll-behavior: smooth;
-    color: #202b3c;
-    background-color: #ffffff;
+    color: #142b40;
+    background-color: #fffffe;
     -webkit-font-smoothing: antialiased;
   }
 
   body {
-    background-color: #ffffff;
-    color: #202b3c;
+    background-color: #fffffe;
+    color: #142b40;
+    font-size: 15px;
   }
 
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   select:not(:disabled) {
     cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1167aa;
+    outline-offset: 2px;
   }
 }

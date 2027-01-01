@@ -15,7 +15,7 @@ use axum::{
     Json, Router,
 };
 use serde_json::json;
-use tower_http::cors::CorsLayer;
+use tower_http::{cors::CorsLayer, services::ServeDir};
 
 use config::AppConfig;
 use state::AppState;
@@ -193,6 +193,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/admin/orders/{id}/items/{item_id}",
             patch(routes::order::admin_update_item).delete(routes::order::admin_delete_item),
         )
+        .nest_service("/images", ServeDir::new("frontend/public/images"))
         .layer(cors)
         .with_state(state);
 

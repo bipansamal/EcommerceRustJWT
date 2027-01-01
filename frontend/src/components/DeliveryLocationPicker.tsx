@@ -79,10 +79,10 @@ interface DeliveryLocationPickerProps {
 }
 
 const inputClass =
-  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#202B3C] placeholder:text-[#94A3B8] focus:border-[#123C70] focus:outline-none";
+  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#0B2239] placeholder:text-[#94A3B8] focus:border-[#1167AA] focus:outline-none";
 
 const selectClass =
-  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#202B3C] focus:border-[#123C70] focus:outline-none disabled:bg-[#F5F7FA] disabled:text-[#94A3B8]";
+  "w-full rounded border border-[#D5DCE6] bg-white px-3 py-2 text-xs text-[#0B2239] focus:border-[#1167AA] focus:outline-none disabled:bg-[#F4F7FA] disabled:text-[#94A3B8]";
 
 const labelClass = "mb-1 block text-[11px] font-medium text-[#334155]";
 
@@ -555,11 +555,11 @@ export function DeliveryLocationPicker({
   const zone = value ? getDeliveryZone(value.distanceKm) : null;
 
   return (
-    <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+    <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-2.5">
         <div className="flex items-center gap-2">
-          <MapPinIcon className="h-4 w-4 text-[#123C70]" />
-          <h3 className="text-sm font-bold text-[#202B3C]">Delivery Information</h3>
+          <MapPinIcon className="h-4 w-4 text-[#1167AA]" />
+          <h3 className="text-sm font-bold text-[#0B2239]">Delivery Information</h3>
         </div>
         {!editing && value && (
           <div className="flex items-center gap-3">
@@ -569,14 +569,14 @@ export function DeliveryLocationPicker({
                 setEditingAddressId(null);
                 setEditingState(true);
               }}
-              className="text-xs font-semibold text-[#123C70] hover:underline"
+              className="text-xs font-semibold text-[#1167AA] hover:underline"
             >
               + New Address
             </button>
             <button
               type="button"
               onClick={() => setEditingState(true)}
-              className="text-xs font-semibold text-[#123C70] hover:underline"
+              className="text-xs font-semibold text-[#1167AA] hover:underline"
             >
               Edit
             </button>
@@ -587,7 +587,7 @@ export function DeliveryLocationPicker({
       {/* Saved Address Pills (HOME / OFFICE) */}
       {savedAddresses.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#687386]">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#607487]">
             Saved:
           </span>
           {savedAddresses.map((saved) => {
@@ -600,8 +600,8 @@ export function DeliveryLocationPicker({
                 key={saved.id}
                 className={`inline-flex items-center rounded-md border text-[11px] font-semibold transition ${
                   active
-                    ? "border-[#123C70] bg-[#EEF5FC] text-[#123C70]"
-                    : "border-[#E5E9F0] bg-[#F5F7FA] text-[#334155] hover:border-[#123C70]/50"
+                    ? "border-[#1167AA] bg-[#EEF5FC] text-[#1167AA]"
+                    : "border-[#E2EAF1] bg-[#F4F7FA] text-[#334155] hover:border-[#1167AA]/50"
                 }`}
               >
                 <button
@@ -629,27 +629,27 @@ export function DeliveryLocationPicker({
         <div className="space-y-2 rounded-lg border border-[#CCE7D8] bg-[#F4FBF7] p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-[#123C70] px-2 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded bg-[#1167AA] px-2 py-0.5 text-[10px] font-bold text-white">
                 {value.deliveryLabel ?? deliveryLabel}
               </span>
-              <span className="font-bold text-[#202B3C]">
+              <span className="font-bold text-[#0B2239]">
                 {value.fullName || currentUser?.name || "Recipient"}
               </span>
               {value.phone && (
                 <span className="font-medium text-[#475569]">{value.phone}</span>
               )}
             </div>
-            <span className="font-bold text-[#16865B]">
+            <span className="font-bold text-[#0F8A4F]">
               Delivery Fee: {formatPrice(fee ?? 60)}
             </span>
           </div>
           <p className="text-xs leading-relaxed text-[#334155]">{value.label}</p>
           {zone && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D8EFE2] pt-2 text-[11px]">
-              <span className="font-semibold text-[#123C70]">
+              <span className="font-semibold text-[#1167AA]">
                 {zone.label} ({value.distanceKm} km from hub)
               </span>
-              <span className="text-[#687386]">{zone.tierNote}</span>
+              <span className="text-[#607487]">{zone.tierNote}</span>
             </div>
           )}
         </div>
@@ -858,8 +858,8 @@ export function DeliveryLocationPicker({
                   }}
                   className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-xs font-semibold transition ${
                     deliveryLabel === "OFFICE"
-                      ? "border-[#123C70] bg-[#EEF5FC] text-[#123C70]"
-                      : "border-[#D5DCE6] bg-white text-[#687386] hover:border-[#123C70]/50"
+                      ? "border-[#1167AA] bg-[#EEF5FC] text-[#1167AA]"
+                      : "border-[#D5DCE6] bg-white text-[#607487] hover:border-[#1167AA]/50"
                   }`}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden="true">
@@ -884,7 +884,7 @@ export function DeliveryLocationPicker({
                   className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-xs font-semibold transition ${
                     deliveryLabel === "HOME"
                       ? "border-[#E11D48]/60 bg-[#FFF1F2] text-[#BE123C]"
-                      : "border-[#D5DCE6] bg-white text-[#687386] hover:border-[#123C70]/50"
+                      : "border-[#D5DCE6] bg-white text-[#607487] hover:border-[#1167AA]/50"
                   }`}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5" aria-hidden="true">
@@ -899,7 +899,7 @@ export function DeliveryLocationPicker({
               type="button"
               disabled={savingAddress}
               onClick={() => void handleSaveAddress()}
-              className="w-full rounded bg-[#123C70] px-8 py-2.5 text-xs font-bold tracking-wide text-white transition hover:bg-[#0E315C] disabled:opacity-60 sm:w-auto"
+              className="w-full rounded bg-[#1167AA] px-8 py-2.5 text-xs font-bold tracking-wide text-white transition hover:bg-[#064C7B] disabled:opacity-60 sm:w-auto"
             >
               {savingAddress ? "SAVING..." : "SAVE"}
             </button>
@@ -912,11 +912,11 @@ export function DeliveryLocationPicker({
           )}
 
           {value && fee !== null && zone && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-2 text-[11px]">
-              <span className="font-semibold text-[#202B3C]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-2 text-[11px]">
+              <span className="font-semibold text-[#0B2239]">
                 {zone.label} ({value.distanceKm} km)
               </span>
-              <span className="font-bold text-[#123C70]">
+              <span className="font-bold text-[#1167AA]">
                 Delivery Fee: {formatPrice(fee)}
               </span>
             </div>

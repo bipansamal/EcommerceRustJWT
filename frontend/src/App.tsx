@@ -290,34 +290,34 @@ export default function App() {
             {/* B. Shopping Benefits Strip (flat on white with hairline dividers, matching CG Digital) */}
             <ul
               aria-label="Store benefits"
-              className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-[#E5E9F0] pb-4 pt-1 sm:gap-y-3 sm:pb-5 lg:grid-cols-4 lg:divide-x lg:divide-[#E5E9F0]"
+              className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-[#E2EAF1] pb-4 pt-1 sm:gap-y-3 sm:pb-5 lg:grid-cols-4 lg:divide-x lg:divide-[#E2EAF1]"
             >
               <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
-                <CheckIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <CheckIcon className="h-4 w-4 shrink-0 text-[#1167AA]" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#202B3C]">Genuine Products</p>
-                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Quality-verified electronics &amp; gear</p>
+                  <p className="truncate text-xs font-semibold text-[#0B2239]">Genuine products</p>
+                  <p className="hidden truncate text-[11px] text-[#607487] sm:block">Quality-verified electronics &amp; gear</p>
                 </div>
               </li>
               <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
-                <LockIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <LockIcon className="h-4 w-4 shrink-0 text-[#1167AA]" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#202B3C]">Secure Payments</p>
-                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Cash on Delivery (COD)</p>
+                  <p className="truncate text-xs font-semibold text-[#0B2239]">Warranty support</p>
+                  <p className="hidden truncate text-[11px] text-[#607487] sm:block">Official brand warranty</p>
                 </div>
               </li>
               <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
-                <ShieldIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <ShieldIcon className="h-4 w-4 shrink-0 text-[#1167AA]" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#202B3C]">Customer Support</p>
-                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Dedicated assistance from Kathmandu</p>
+                  <p className="truncate text-xs font-semibold text-[#0B2239] underline decoration-[#1167AA]/40 underline-offset-2">Secure checkout</p>
+                  <p className="hidden truncate text-[11px] text-[#607487] sm:block">Cash on Delivery (COD)</p>
                 </div>
               </li>
               <li className="flex items-center gap-2.5 px-1 sm:px-3 lg:justify-center">
-                <MapPinIcon className="h-4 w-4 shrink-0 text-[#123C70]" />
+                <MapPinIcon className="h-4 w-4 shrink-0 text-[#1167AA]" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#202B3C]">Nepal Delivery</p>
-                  <p className="hidden truncate text-[11px] text-[#687386] sm:block">Live distance rates from our hub</p>
+                  <p className="truncate text-xs font-semibold text-[#0B2239] underline decoration-[#1167AA]/40 underline-offset-2">Here to help</p>
+                  <p className="hidden truncate text-[11px] text-[#607487] sm:block">Dedicated assistance from Kathmandu</p>
                 </div>
               </li>
             </ul>
@@ -336,28 +336,28 @@ export default function App() {
             )}
 
             {/* Catalog / Product Listing Section */}
-            <section id="all-products" className="scroll-mt-36 space-y-6 border-t border-[#E5E9F0] pt-8">
-              <nav aria-label="Catalog breadcrumb" className="flex items-center gap-1.5 text-xs text-[#687386]">
+            <section id="all-products" className="scroll-mt-36 space-y-6 border-t border-[#E2EAF1] pt-8">
+              <nav aria-label="Catalog breadcrumb" className="flex items-center gap-1.5 text-xs text-[#607487]">
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="font-medium text-[#687386] hover:text-[#123C70]"
+                  className="font-medium text-[#607487] hover:text-[#1167AA]"
                 >
                   Home
                 </button>
                 <span aria-hidden="true">/</span>
-                <span className="font-semibold text-[#202B3C]">
+                <span className="font-semibold text-[#0B2239]">
                   {category || "All Products"}
                 </span>
               </nav>
 
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E9F0] pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2EAF1] pb-4">
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+                  <h2 className="text-xl font-bold tracking-tight text-[#0B2239] sm:text-2xl">
                     {category ? `${category} products` : "Our products"}
                   </h2>
                   {data && data.length > 0 && (
-                    <p role="status" className="mt-1 text-sm text-[#687386]">
+                    <p role="status" className="mt-1 text-sm text-[#607487]">
                       Showing {visibleProducts.length} of {filtered.length} matching products ({data.length} total)
                     </p>
                   )}
@@ -367,7 +367,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setMobileFiltersOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E9F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#202B3C] hover:border-[#123C70] lg:hidden"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2EAF1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2239] hover:border-[#1167AA] lg:hidden"
                   >
                     Filters{hasActiveFilters ? " (Active)" : ""}
                   </button>
@@ -375,7 +375,7 @@ export default function App() {
                   <div
                     role="group"
                     aria-label="Grid density"
-                    className="hidden items-center rounded-lg border border-[#E5E9F0] bg-white p-0.5 text-[11px] font-semibold lg:inline-flex"
+                    className="hidden items-center rounded-lg border border-[#E2EAF1] bg-white p-0.5 text-[11px] font-semibold lg:inline-flex"
                   >
                     <button
                       type="button"
@@ -383,8 +383,8 @@ export default function App() {
                       aria-pressed={gridDensity === "comfort"}
                       className={`rounded-md px-2.5 py-1 transition ${
                         gridDensity === "comfort"
-                          ? "bg-[#123C70] text-white"
-                          : "text-[#687386] hover:text-[#202B3C]"
+                          ? "bg-[#1167AA] text-white"
+                          : "text-[#607487] hover:text-[#0B2239]"
                       }`}
                     >
                       3-col
@@ -395,8 +395,8 @@ export default function App() {
                       aria-pressed={gridDensity === "compact"}
                       className={`rounded-md px-2.5 py-1 transition ${
                         gridDensity === "compact"
-                          ? "bg-[#123C70] text-white"
-                          : "text-[#687386] hover:text-[#202B3C]"
+                          ? "bg-[#1167AA] text-white"
+                          : "text-[#607487] hover:text-[#0B2239]"
                       }`}
                     >
                       4-col
@@ -407,7 +407,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="text-xs font-semibold text-[#123C70] hover:underline"
+                      className="text-xs font-semibold text-[#1167AA] hover:underline"
                     >
                       Clear active filters
                     </button>
@@ -421,30 +421,30 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setQuery("")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-1 font-medium text-[#0B2239] hover:border-[#1167AA]"
                     >
                       <span>Search: &ldquo;{query.trim()}&rdquo;</span>
-                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                      <CloseIcon className="h-3 w-3 text-[#607487]" />
                     </button>
                   )}
                   {category && (
                     <button
                       type="button"
                       onClick={() => setCategory("")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-1 font-medium text-[#0B2239] hover:border-[#1167AA]"
                     >
                       <span>Category: {category}</span>
-                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                      <CloseIcon className="h-3 w-3 text-[#607487]" />
                     </button>
                   )}
                   {brand && (
                     <button
                       type="button"
                       onClick={() => setBrand("")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-1 font-medium text-[#0B2239] hover:border-[#1167AA]"
                     >
                       <span>Brand: {brand}</span>
-                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                      <CloseIcon className="h-3 w-3 text-[#607487]" />
                     </button>
                   )}
                   {(minPrice.trim() || maxPrice.trim()) && (
@@ -454,22 +454,22 @@ export default function App() {
                         setMinPrice("");
                         setMaxPrice("");
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-1 font-medium text-[#0B2239] hover:border-[#1167AA]"
                     >
                       <span>
                         Price: {minPrice || "0"} - {maxPrice || "Any"}
                       </span>
-                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                      <CloseIcon className="h-3 w-3 text-[#607487]" />
                     </button>
                   )}
                   {inStockOnly && (
                     <button
                       type="button"
                       onClick={() => setInStockOnly(false)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E9F0] bg-[#F5F7FA] px-3 py-1 font-medium text-[#202B3C] hover:border-[#123C70]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2EAF1] bg-[#F4F7FA] px-3 py-1 font-medium text-[#0B2239] hover:border-[#1167AA]"
                     >
                       <span>In stock only</span>
-                      <CloseIcon className="h-3 w-3 text-[#687386]" />
+                      <CloseIcon className="h-3 w-3 text-[#607487]" />
                     </button>
                   )}
                 </div>
@@ -521,7 +521,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={resetFilters}
-                              className="rounded-lg bg-[#123C70] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E315C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123C70]"
+                              className="rounded-lg bg-[#1167AA] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#064C7B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1167AA]"
                             >
                               Clear filters
                             </button>
@@ -550,7 +550,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setVisibleLimit((n) => n + 12)}
-                                className="rounded-lg border border-[#123C70] bg-white px-6 py-2.5 text-xs font-bold text-[#123C70] transition hover:bg-[#123C70] hover:text-white"
+                                className="rounded-lg border border-[#1167AA] bg-white px-6 py-2.5 text-xs font-bold text-[#1167AA] transition hover:bg-[#1167AA] hover:text-white"
                               >
                                 Load More Products ({filtered.length - visibleLimit} remaining)
                               </button>
@@ -657,7 +657,7 @@ export default function App() {
                 type="button"
                 onClick={handleCartClick}
                 aria-label={`Open cart (${cartCount})`}
-                className="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-[#123C70]"
+                className="inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-[#1167AA]"
               >
                 <span className="relative inline-flex items-center justify-center">
                   <CartIcon className="h-5 w-5" />
@@ -709,7 +709,7 @@ export default function App() {
 
       {mobileFiltersOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#202B3C]/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex justify-end bg-[#0B2239]/50 backdrop-blur-xs lg:hidden"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileFiltersOpen(false);
@@ -721,13 +721,13 @@ export default function App() {
             aria-label="Catalog filter drawer"
             className="flex h-full w-full max-w-xs flex-col bg-white p-5 shadow-2xl overflow-y-auto"
           >
-            <div className="mb-4 flex items-center justify-between border-b border-[#E5E9F0] pb-3">
-              <h3 className="text-base font-bold text-[#202B3C]">Filter Catalog</h3>
+            <div className="mb-4 flex items-center justify-between border-b border-[#E2EAF1] pb-3">
+              <h3 className="text-base font-bold text-[#0B2239]">Filter Catalog</h3>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-label="Close filters"
-                className="rounded-lg border border-[#E5E9F0] p-1.5 text-[#687386]"
+                className="rounded-lg border border-[#E2EAF1] p-1.5 text-[#607487]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -754,7 +754,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(false)}
-              className="mt-4 w-full rounded-lg bg-[#123C70] py-2.5 text-sm font-semibold text-white"
+              className="mt-4 w-full rounded-lg bg-[#1167AA] py-2.5 text-sm font-semibold text-white"
             >
               Show {filtered.length} products
             </button>

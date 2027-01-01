@@ -1,4 +1,4 @@
-use sqlx::{MySql, MySqlPool, QueryBuilder};
+use sqlx::{Postgres, PgPool, QueryBuilder};
 use uuid::Uuid;
 
 use crate::{
@@ -12,10 +12,10 @@ use crate::{
     },
 };
 
-const ORDER_SELECT: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders";
-const ORDER_SELECT_BY_ID: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders WHERE id = ?";
-const ORDER_ITEM_SELECT_BY_ORDER: &str = "SELECT id, order_id, product_id, product_name, CAST(unit_price AS CHAR) AS unit_price_str, quantity, tax_enabled, tax_name, CAST(tax_rate AS CHAR) AS tax_rate_str, price_includes_tax, CAST(subtotal AS CHAR) AS subtotal_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(line_total AS CHAR) AS line_total_str, created_at FROM order_items WHERE order_id = ? ORDER BY created_at ASC, id ASC";
-const ORDER_HISTORY_SELECT_BY_ORDER: &str = "SELECT id, order_id, old_status, new_status, changed_by, note, created_at FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC";
+const ORDER_SELECT: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS TEXT) AS subtotal_amount_str, CAST(tax_amount AS TEXT) AS tax_amount_str, CAST(discount_amount AS TEXT) AS discount_amount_str, CAST(total_amount AS TEXT) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders";
+const ORDER_SELECT_BY_ID: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS TEXT) AS subtotal_amount_str, CAST(tax_amount AS TEXT) AS tax_amount_str, CAST(discount_amount AS TEXT) AS discount_amount_str, CAST(total_amount AS TEXT) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders WHERE id = $1";
+const ORDER_ITEM_SELECT_BY_ORDER: &str = "SELECT id, order_id, product_id, product_name, CAST(unit_price AS TEXT) AS unit_price_str, quantity, tax_enabled, tax_name, CAST(tax_rate AS TEXT) AS tax_rate_str, price_includes_tax, CAST(subtotal AS TEXT) AS subtotal_str, CAST(tax_amount AS TEXT) AS tax_amount_str, CAST(line_total AS TEXT) AS line_total_str, created_at FROM order_items WHERE order_id = $1 ORDER BY created_at ASC, id ASC";
+const ORDER_HISTORY_SELECT_BY_ORDER: &str = "SELECT id, order_id, old_status, new_status, changed_by, note, created_at FROM order_status_history WHERE order_id = $1 ORDER BY created_at ASC, id ASC";
 
 const VALID_STATUSES: &[&str] = &[
     "pending",
@@ -101,7 +101,7 @@ fn validate_optional_note(raw: Option<String>, max_len: usize) -> Result<Option<
 }
 
 pub async fn create_order_from_cart(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     request: CreateOrderRequest,
 ) -> Result<OrderDetail, AppError> {
@@ -125,13 +125,13 @@ pub async fn create_order_from_cart(
         Option<String>,
         Option<bool>,
     )> = sqlx::query_as(
-        "SELECT ci.product_id, p.name, CAST(p.price AS CHAR), p.stock, p.is_active, ci.quantity,
-                p.tax_enabled, COALESCE(p.tax_type, tr.name), CAST(COALESCE(p.tax_percentage, tr.rate) AS CHAR), p.price_includes_tax
+        "SELECT ci.product_id, p.name, CAST(p.price AS TEXT), p.stock, p.is_active, ci.quantity,
+                p.tax_enabled, COALESCE(p.tax_type, tr.name), CAST(COALESCE(p.tax_percentage, tr.rate) AS TEXT), p.price_includes_tax
          FROM cart_items ci
          INNER JOIN products p ON p.id = ci.product_id
          LEFT JOIN tax_rates tr ON tr.id = p.tax_rate_id
-         WHERE ci.user_id = ?
-         FOR UPDATE",
+         WHERE ci.user_id = $1
+         FOR UPDATE OF ci, p",
     )
     .bind(user_id)
     .fetch_all(&mut *tx)
@@ -212,7 +212,7 @@ pub async fn create_order_from_cart(
             .ok_or_else(|| AppError::BadRequest("Order total overflow".to_string()))?;
 
         // Decrement stock
-        sqlx::query("UPDATE products SET stock = stock - ? WHERE id = ?")
+        sqlx::query("UPDATE products SET stock = stock - $1 WHERE id = $2")
             .bind(quantity)
             .bind(&product_id)
             .execute(&mut *tx)
@@ -247,7 +247,7 @@ pub async fn create_order_from_cart(
     sqlx::query(
         "INSERT INTO orders
             (id, user_id, status, subtotal_amount, tax_amount, discount_amount, total_amount, shipping_address, notes)
-         VALUES (?, ?, 'pending', ?, ?, '0.00', ?, ?, ?)",
+         VALUES ($1, $2, 'pending', $3::NUMERIC, $4::NUMERIC, '0.00', $5::NUMERIC, $6, $7)",
     )
     .bind(&order_id)
     .bind(user_id)
@@ -279,7 +279,7 @@ pub async fn create_order_from_cart(
             "INSERT INTO order_items
                 (id, order_id, product_id, product_name, unit_price, quantity,
                  tax_enabled, tax_name, tax_rate, price_includes_tax, subtotal, tax_amount, line_total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             VALUES ($1, $2, $3, $4, $5::NUMERIC, $6, $7, $8, $9::NUMERIC, $10, $11::NUMERIC, $12::NUMERIC, $13::NUMERIC)",
         )
         .bind(&item_id)
         .bind(&order_id)
@@ -302,7 +302,7 @@ pub async fn create_order_from_cart(
     let history_id = Uuid::new_v4().to_string();
     sqlx::query(
         "INSERT INTO order_status_history (id, order_id, old_status, new_status, changed_by, note)
-         VALUES (?, ?, NULL, 'pending', ?, 'Order placed')",
+         VALUES ($1, $2, NULL, 'pending', $3, 'Order placed')",
     )
     .bind(&history_id)
     .bind(&order_id)
@@ -311,7 +311,7 @@ pub async fn create_order_from_cart(
     .await
     .map_err(AppError::internal_db)?;
 
-    sqlx::query("DELETE FROM cart_items WHERE user_id = ?")
+    sqlx::query("DELETE FROM cart_items WHERE user_id = $1")
         .bind(user_id)
         .execute(&mut *tx)
         .await
@@ -323,7 +323,7 @@ pub async fn create_order_from_cart(
 }
 
 pub async fn list_orders(
-    pool: &MySqlPool,
+    pool: &PgPool,
     query: OrderListQuery,
     scoped_user_id: Option<&str>,
 ) -> Result<(Vec<Order>, PaginationMeta), AppError> {
@@ -347,7 +347,7 @@ pub async fn list_orders(
         .map(ToString::to_string)
         .or_else(|| query.user_id.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(ToString::to_string));
 
-    let push_filters = |qb: &mut QueryBuilder<MySql>| {
+    let push_filters = |qb: &mut QueryBuilder<Postgres>| {
         let mut has_where = false;
         if let Some(ref uid) = user_filter {
             qb.push(if has_where { " AND " } else { " WHERE " });
@@ -362,7 +362,7 @@ pub async fn list_orders(
         }
     };
 
-    let mut count_qb: QueryBuilder<MySql> = QueryBuilder::new("SELECT COUNT(*) FROM orders");
+    let mut count_qb: QueryBuilder<Postgres> = QueryBuilder::new("SELECT COUNT(*) FROM orders");
     push_filters(&mut count_qb);
     let (total,): (i64,) = count_qb
         .build_query_as()
@@ -371,7 +371,7 @@ pub async fn list_orders(
         .map_err(AppError::internal_db)?;
 
     let offset = (page - 1) as i64 * limit as i64;
-    let mut data_qb: QueryBuilder<MySql> = QueryBuilder::new(ORDER_SELECT);
+    let mut data_qb: QueryBuilder<Postgres> = QueryBuilder::new(ORDER_SELECT);
     push_filters(&mut data_qb);
     data_qb.push(" ORDER BY created_at DESC, id DESC LIMIT ");
     data_qb.push_bind(limit as i64);
@@ -403,7 +403,7 @@ pub async fn list_orders(
 }
 
 pub async fn get_order_detail(
-    pool: &MySqlPool,
+    pool: &PgPool,
     order_id: &str,
     required_owner_id: Option<&str>,
 ) -> Result<OrderDetail, AppError> {
@@ -442,14 +442,14 @@ pub async fn get_order_detail(
 }
 
 pub async fn cancel_order(
-    pool: &MySqlPool,
+    pool: &PgPool,
     order_id: &str,
     user_id: &str,
 ) -> Result<OrderDetail, AppError> {
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     let order: Option<(String, String)> =
-        sqlx::query_as("SELECT user_id, status FROM orders WHERE id = ? FOR UPDATE")
+        sqlx::query_as("SELECT user_id, status FROM orders WHERE id = $1 FOR UPDATE")
             .bind(order_id)
             .fetch_optional(&mut *tx)
             .await
@@ -472,7 +472,7 @@ pub async fn cancel_order(
 
     restore_order_stock(&mut tx, order_id).await?;
 
-    sqlx::query("UPDATE orders SET status = 'cancelled' WHERE id = ?")
+    sqlx::query("UPDATE orders SET status = 'cancelled' WHERE id = $1")
         .bind(order_id)
         .execute(&mut *tx)
         .await
@@ -481,7 +481,7 @@ pub async fn cancel_order(
     let history_id = Uuid::new_v4().to_string();
     sqlx::query(
         "INSERT INTO order_status_history (id, order_id, old_status, new_status, changed_by, note)
-         VALUES (?, ?, ?, 'cancelled', ?, 'Cancelled by customer')",
+         VALUES ($1, $2, $3, 'cancelled', $4, 'Cancelled by customer')",
     )
     .bind(&history_id)
     .bind(order_id)
@@ -497,7 +497,7 @@ pub async fn cancel_order(
 }
 
 pub async fn update_order_status(
-    pool: &MySqlPool,
+    pool: &PgPool,
     order_id: &str,
     admin_id: &str,
     request: UpdateOrderStatusRequest,
@@ -508,7 +508,7 @@ pub async fn update_order_status(
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     let current: Option<(String,)> =
-        sqlx::query_as("SELECT status FROM orders WHERE id = ? FOR UPDATE")
+        sqlx::query_as("SELECT status FROM orders WHERE id = $1 FOR UPDATE")
             .bind(order_id)
             .fetch_optional(&mut *tx)
             .await
@@ -527,7 +527,7 @@ pub async fn update_order_status(
         restore_order_stock(&mut tx, order_id).await?;
     }
 
-    sqlx::query("UPDATE orders SET status = ? WHERE id = ?")
+    sqlx::query("UPDATE orders SET status = $1 WHERE id = $2")
         .bind(&new_status)
         .bind(order_id)
         .execute(&mut *tx)
@@ -537,7 +537,7 @@ pub async fn update_order_status(
     let history_id = Uuid::new_v4().to_string();
     sqlx::query(
         "INSERT INTO order_status_history (id, order_id, old_status, new_status, changed_by, note)
-         VALUES (?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&history_id)
     .bind(order_id)
@@ -555,7 +555,7 @@ pub async fn update_order_status(
 }
 
 pub async fn update_order_item(
-    pool: &MySqlPool,
+    pool: &PgPool,
     order_id: &str,
     item_id: &str,
     request: UpdateOrderItemRequest,
@@ -569,7 +569,7 @@ pub async fn update_order_item(
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     let order: Option<(String,)> =
-        sqlx::query_as("SELECT status FROM orders WHERE id = ? FOR UPDATE")
+        sqlx::query_as("SELECT status FROM orders WHERE id = $1 FOR UPDATE")
             .bind(order_id)
             .fetch_optional(&mut *tx)
             .await
@@ -583,10 +583,10 @@ pub async fn update_order_item(
     }
 
     let item: Option<(Option<String>, String, i32, bool, String, bool)> = sqlx::query_as(
-        "SELECT product_id, CAST(unit_price AS CHAR), quantity,
-                tax_enabled, CAST(tax_rate AS CHAR), price_includes_tax
+        "SELECT product_id, CAST(unit_price AS TEXT), quantity,
+                tax_enabled, CAST(tax_rate AS TEXT), price_includes_tax
          FROM order_items
-         WHERE id = ? AND order_id = ?
+         WHERE id = $1 AND order_id = $2
          FOR UPDATE",
     )
     .bind(item_id)
@@ -602,7 +602,7 @@ pub async fn update_order_item(
     if let Some(pid) = product_id {
         if diff > 0 {
             let stock_row: Option<(i32,)> =
-                sqlx::query_as("SELECT stock FROM products WHERE id = ? FOR UPDATE")
+                sqlx::query_as("SELECT stock FROM products WHERE id = $1 FOR UPDATE")
                     .bind(&pid)
                     .fetch_optional(&mut *tx)
                     .await
@@ -613,7 +613,7 @@ pub async fn update_order_item(
                         "Insufficient stock to increase quantity. Available additional stock: {stock}"
                     )));
                 }
-                sqlx::query("UPDATE products SET stock = stock - ? WHERE id = ?")
+                sqlx::query("UPDATE products SET stock = stock - $1 WHERE id = $2")
                     .bind(diff)
                     .bind(&pid)
                     .execute(&mut *tx)
@@ -621,7 +621,7 @@ pub async fn update_order_item(
                     .map_err(AppError::internal_db)?;
             }
         } else if diff < 0 {
-            sqlx::query("UPDATE products SET stock = stock + ? WHERE id = ?")
+            sqlx::query("UPDATE products SET stock = stock + $1 WHERE id = $2")
                 .bind(-diff)
                 .bind(&pid)
                 .execute(&mut *tx)
@@ -645,8 +645,8 @@ pub async fn update_order_item(
 
     sqlx::query(
         "UPDATE order_items
-         SET quantity = ?, subtotal = ?, tax_amount = ?, line_total = ?
-         WHERE id = ?",
+         SET quantity = $1, subtotal = $2::NUMERIC, tax_amount = $3::NUMERIC, line_total = $4::NUMERIC
+         WHERE id = $5",
     )
     .bind(request.quantity)
     .bind(&new_subtotal)
@@ -665,14 +665,14 @@ pub async fn update_order_item(
 }
 
 pub async fn delete_order_item(
-    pool: &MySqlPool,
+    pool: &PgPool,
     order_id: &str,
     item_id: &str,
 ) -> Result<OrderDetail, AppError> {
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 
     let order: Option<(String,)> =
-        sqlx::query_as("SELECT status FROM orders WHERE id = ? FOR UPDATE")
+        sqlx::query_as("SELECT status FROM orders WHERE id = $1 FOR UPDATE")
             .bind(order_id)
             .fetch_optional(&mut *tx)
             .await
@@ -686,7 +686,7 @@ pub async fn delete_order_item(
     }
 
     let (item_count,): (i64,) =
-        sqlx::query_as("SELECT COUNT(*) FROM order_items WHERE order_id = ?")
+        sqlx::query_as("SELECT COUNT(*) FROM order_items WHERE order_id = $1")
             .bind(order_id)
             .fetch_one(&mut *tx)
             .await
@@ -699,7 +699,7 @@ pub async fn delete_order_item(
     }
 
     let item: Option<(Option<String>, i32)> = sqlx::query_as(
-        "SELECT product_id, quantity FROM order_items WHERE id = ? AND order_id = ? FOR UPDATE",
+        "SELECT product_id, quantity FROM order_items WHERE id = $1 AND order_id = $2 FOR UPDATE",
     )
     .bind(item_id)
     .bind(order_id)
@@ -711,7 +711,7 @@ pub async fn delete_order_item(
         item.ok_or_else(|| AppError::NotFound("Order item not found".to_string()))?;
 
     if let Some(pid) = product_id {
-        sqlx::query("UPDATE products SET stock = stock + ? WHERE id = ?")
+        sqlx::query("UPDATE products SET stock = stock + $1 WHERE id = $2")
             .bind(qty)
             .bind(&pid)
             .execute(&mut *tx)
@@ -719,7 +719,7 @@ pub async fn delete_order_item(
             .map_err(AppError::internal_db)?;
     }
 
-    sqlx::query("DELETE FROM order_items WHERE id = ?")
+    sqlx::query("DELETE FROM order_items WHERE id = $1")
         .bind(item_id)
         .execute(&mut *tx)
         .await
@@ -733,11 +733,11 @@ pub async fn delete_order_item(
 }
 
 async fn restore_order_stock(
-    tx: &mut sqlx::Transaction<'_, MySql>,
+    tx: &mut sqlx::Transaction<'_, Postgres>,
     order_id: &str,
 ) -> Result<(), AppError> {
     let items: Vec<(Option<String>, i32)> =
-        sqlx::query_as("SELECT product_id, quantity FROM order_items WHERE order_id = ?")
+        sqlx::query_as("SELECT product_id, quantity FROM order_items WHERE order_id = $1")
             .bind(order_id)
             .fetch_all(&mut **tx)
             .await
@@ -745,7 +745,7 @@ async fn restore_order_stock(
 
     for (product_id, qty) in items {
         if let Some(pid) = product_id {
-            sqlx::query("UPDATE products SET stock = stock + ? WHERE id = ?")
+            sqlx::query("UPDATE products SET stock = stock + $1 WHERE id = $2")
                 .bind(qty)
                 .bind(&pid)
                 .execute(&mut **tx)
@@ -758,16 +758,16 @@ async fn restore_order_stock(
 }
 
 async fn recalculate_order_total(
-    tx: &mut sqlx::Transaction<'_, MySql>,
+    tx: &mut sqlx::Transaction<'_, Postgres>,
     order_id: &str,
 ) -> Result<(), AppError> {
     let (subtotal_str, tax_str, sum_str): (String, String, String) = sqlx::query_as(
         "SELECT
-            CAST(COALESCE(SUM(subtotal), 0) AS CHAR),
-            CAST(COALESCE(SUM(tax_amount), 0) AS CHAR),
-            CAST(COALESCE(SUM(line_total), 0) AS CHAR)
+            CAST(COALESCE(SUM(subtotal), 0) AS TEXT),
+            CAST(COALESCE(SUM(tax_amount), 0) AS TEXT),
+            CAST(COALESCE(SUM(line_total), 0) AS TEXT)
          FROM order_items
-         WHERE order_id = ?",
+         WHERE order_id = $1",
     )
     .bind(order_id)
     .fetch_one(&mut **tx)
@@ -776,8 +776,8 @@ async fn recalculate_order_total(
 
     sqlx::query(
         "UPDATE orders
-         SET subtotal_amount = ?, tax_amount = ?, total_amount = ?
-         WHERE id = ?",
+         SET subtotal_amount = $1::NUMERIC, tax_amount = $2::NUMERIC, total_amount = $3::NUMERIC
+         WHERE id = $4",
     )
     .bind(&subtotal_str)
     .bind(&tax_str)

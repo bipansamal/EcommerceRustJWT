@@ -40,7 +40,7 @@ impl TaxRateRow {
 
 #[derive(Debug, FromRow)]
 pub struct TaxSettingsRow {
-    pub id: i8,
+    pub id: i16,
     pub tax_enabled: bool,
     pub default_tax_rate_id: Option<String>,
     pub default_tax_rate_str: String,

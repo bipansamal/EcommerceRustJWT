@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sqlx::{MySql, MySqlPool, Transaction};
+use sqlx::{Postgres, PgPool, Transaction};
 use uuid::Uuid;
 
 use crate::{
@@ -243,7 +243,7 @@ pub fn parse_multipart_image(content_type: &str, body: &[u8]) -> Result<ParsedUp
 pub fn validate_image_data(
     raw_filename: Option<&str>,
     data: &[u8],
-) -> Result<(String, &'static str, u32), AppError> {
+) -> Result<(String, &'static str, i32), AppError> {
     if data.is_empty() {
         return Err(AppError::BadRequest(
             "Uploaded image file is empty".to_string(),
@@ -264,7 +264,7 @@ pub fn validate_image_data(
     })?;
 
     let filename = sanitize_filename(raw_filename, content_type);
-    let size_bytes = u32::try_from(data.len())
+    let size_bytes = i32::try_from(data.len())
         .map_err(|_| AppError::BadRequest("Image size is too large".to_string()))?;
 
     Ok((filename, content_type, size_bytes))
@@ -272,7 +272,7 @@ pub fn validate_image_data(
 
 /// Insert an image into `product_images` within an existing transaction and return `(image_id, image_url)`.
 pub async fn insert_image_in_tx(
-    tx: &mut Transaction<'_, MySql>,
+    tx: &mut Transaction<'_, Postgres>,
     admin_id: &str,
     raw_filename: Option<&str>,
     data: &[u8],
@@ -283,7 +283,7 @@ pub async fn insert_image_in_tx(
 
     sqlx::query(
         "INSERT INTO product_images (id, filename, content_type, size_bytes, data, uploaded_by)
-         VALUES (?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&image_id)
     .bind(&filename)
@@ -301,7 +301,7 @@ pub async fn insert_image_in_tx(
 
 /// Save an uploaded image into MySQL `product_images` table after validating size and magic bytes.
 pub async fn save_image_to_db(
-    pool: &MySqlPool,
+    pool: &PgPool,
     admin_id: &str,
     raw_filename: Option<&str>,
     data: Vec<u8>,
@@ -312,7 +312,7 @@ pub async fn save_image_to_db(
 
     sqlx::query(
         "INSERT INTO product_images (id, filename, content_type, size_bytes, data, uploaded_by)
-         VALUES (?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&image_id)
     .bind(&filename)
@@ -327,7 +327,7 @@ pub async fn save_image_to_db(
     let row = sqlx::query_as::<_, ImageMetadataRow>(
         "SELECT id, filename, content_type, size_bytes, uploaded_by, created_at
          FROM product_images
-         WHERE id = ?",
+         WHERE id = $1",
     )
     .bind(&image_id)
     .fetch_one(pool)
@@ -337,11 +337,11 @@ pub async fn save_image_to_db(
     Ok(row.into_response(base_url))
 }
 
-pub async fn get_image_blob(pool: &MySqlPool, image_id: &str) -> Result<StoredImageBlob, AppError> {
+pub async fn get_image_blob(pool: &PgPool, image_id: &str) -> Result<StoredImageBlob, AppError> {
     sqlx::query_as::<_, StoredImageBlob>(
         "SELECT content_type, data
          FROM product_images
-         WHERE id = ?",
+         WHERE id = $1",
     )
     .bind(image_id)
     .fetch_optional(pool)
@@ -351,7 +351,7 @@ pub async fn get_image_blob(pool: &MySqlPool, image_id: &str) -> Result<StoredIm
 }
 
 pub async fn list_images(
-    pool: &MySqlPool,
+    pool: &PgPool,
     base_url: &str,
 ) -> Result<Vec<ImageUploadResponse>, AppError> {
     let rows = sqlx::query_as::<_, ImageMetadataRow>(
@@ -369,8 +369,8 @@ pub async fn list_images(
         .collect())
 }
 
-pub async fn delete_image(pool: &MySqlPool, image_id: &str) -> Result<(), AppError> {
-    let result = sqlx::query("DELETE FROM product_images WHERE id = ?")
+pub async fn delete_image(pool: &PgPool, image_id: &str) -> Result<(), AppError> {
+    let result = sqlx::query("DELETE FROM product_images WHERE id = $1")
         .bind(image_id)
         .execute(pool)
         .await

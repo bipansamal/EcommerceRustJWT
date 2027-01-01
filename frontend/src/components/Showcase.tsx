@@ -37,7 +37,7 @@ const BUDGET_BANDS = [
     min: "",
     max: "5000",
     tint: "border-[#CCE7D8] bg-[#F3FAF6]",
-    badgeClass: "bg-[#EAF5EF] text-[#16865B]",
+    badgeClass: "bg-[#EAF5EF] text-[#0F8A4F]",
   },
   {
     id: "5k-20k",
@@ -47,7 +47,7 @@ const BUDGET_BANDS = [
     min: "5000",
     max: "20000",
     tint: "border-[#D6E6F7] bg-[#EEF5FC]",
-    badgeClass: "bg-white text-[#123C70]",
+    badgeClass: "bg-white text-[#1167AA]",
   },
   {
     id: "20k-50k",
@@ -232,20 +232,20 @@ export function Showcase({
       <section aria-label="Explore Categories">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="inline-block rounded-md bg-[#EEF5FC] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#123C70]">
+            <span className="inline-block rounded-md bg-[#E8F1F7] px-2.5 py-0.5 text-[11px] font-bold text-[#1167AA]">
               Departments
             </span>
-            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+            <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
               Explore Categories
             </h2>
-            <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+            <p className="mt-1 text-xs text-[#607487] sm:text-sm">
               Jump directly into the department you are shopping for today.
             </p>
           </div>
           <button
             type="button"
             onClick={() => jumpToCatalog("")}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#123C70] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1167AA] hover:underline"
           >
             <span>View All</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -281,17 +281,17 @@ export function Showcase({
                   } text-left transition hover:-translate-y-0.5 hover:shadow-md`}
                 >
                   <div className="min-w-0 flex-1">
-                    <span className="inline-block rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-bold text-[#123C70] sm:px-2">
+                    <span className="inline-block rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-bold text-[#1167AA] sm:px-2">
                       {catProducts.length} {catProducts.length === 1 ? "item" : "items"}
                     </span>
                     <h3
-                      className={`mt-1.5 truncate font-extrabold tracking-tight text-[#202B3C] group-hover:text-[#123C70] sm:mt-2 ${
+                      className={`mt-1.5 truncate font-extrabold tracking-tight text-[#0B2239] group-hover:text-[#1167AA] sm:mt-2 ${
                         isTopRow ? "text-base sm:text-xl" : "text-xs sm:text-base"
                       }`}
                     >
                       {cat}
                     </h3>
-                    <p className="mt-0.5 hidden line-clamp-2 text-xs text-[#687386] sm:block">
+                    <p className="mt-0.5 hidden line-clamp-2 text-xs text-[#607487] sm:block">
                       {desc}
                     </p>
                   </div>
@@ -321,13 +321,13 @@ export function Showcase({
         <section aria-label="Featured Deals" className="rounded-xl border border-[#F7E5B7] bg-[#FEFBF2] p-3.5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="inline-block rounded-md bg-[#F5B82E]/25 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#9A6700]">
+              <span className="inline-block rounded-md bg-[#FFF0C2] px-2.5 py-0.5 text-[11px] font-bold text-[#4C3A10]">
                 Deals &amp; Offers
               </span>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
                 Featured Deals
               </h2>
-              <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+              <p className="mt-1 text-xs text-[#607487] sm:text-sm">
                 Switch tabs to explore top price drops across departments.
               </p>
             </div>
@@ -336,7 +336,7 @@ export function Showcase({
               <button
                 type="button"
                 onClick={() => jumpToCatalog(dealsTab === "All" ? "" : dealsTab)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#123C70] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1167AA] hover:underline"
               >
                 <span>View All</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -356,8 +356,8 @@ export function Showcase({
                   onClick={() => setDealsTab(tab)}
                   className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition sm:px-3.5 sm:py-1.5 ${
                     selected
-                      ? "bg-[#123C70] text-white shadow-2xs"
-                      : "border border-[#E5E9F0] bg-white text-[#687386] hover:border-[#123C70]/40 hover:text-[#202B3C]"
+                      ? "bg-[#1167AA] text-white shadow-2xs"
+                      : "border border-[#E2EAF1] bg-white text-[#607487] hover:border-[#1167AA]/40 hover:text-[#0B2239]"
                   }`}
                 >
                   {tab === "All" ? "All Deals" : tab}
@@ -385,14 +385,14 @@ export function Showcase({
         <section aria-label="Shop by Budget">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <span className="inline-block rounded-md bg-[#F3EEFA] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#5B3D99]">
+              <span className="inline-block rounded-md bg-[#E8F1F7] px-2.5 py-0.5 text-[11px] font-bold text-[#1167AA]">
                 Quick Finder
               </span>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
                 Shop by Budget
               </h2>
             </div>
-            <span className="text-xs text-[#687386]">
+            <span className="text-xs text-[#607487]">
               Jump directly to items within your target Rs. range
             </span>
           </div>
@@ -413,12 +413,12 @@ export function Showcase({
                 </span>
                 <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-[#202B3C] group-hover:text-[#123C70] sm:text-base">
+                    <p className="text-sm font-extrabold text-[#0B2239] group-hover:text-[#1167AA] sm:text-base">
                       {band.title}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[#687386]">{band.hint}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[#607487]">{band.hint}</p>
                   </div>
-                  <ArrowRightIcon className="h-4 w-4 shrink-0 text-[#123C70] transition group-hover:translate-x-0.5" />
+                  <ArrowRightIcon className="h-4 w-4 shrink-0 text-[#1167AA] transition group-hover:translate-x-0.5" />
                 </div>
               </button>
             ))}
@@ -431,20 +431,20 @@ export function Showcase({
         <section aria-label="Best Sellers" className="rounded-xl border border-[#CCE7D8] bg-[#F3FAF6] p-3.5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="inline-block rounded-md bg-[#EAF5EF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#16865B]">
+              <span className="inline-block rounded-md bg-[#EAF5EF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0F8A4F]">
                 Customer Favorites
               </span>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
                 Best Sellers
               </h2>
-              <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+              <p className="mt-1 text-xs text-[#607487] sm:text-sm">
                 Ranked top picks across UrbanMarket categories.
               </p>
             </div>
             <button
               type="button"
               onClick={() => jumpToCatalog("")}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#123C70] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1167AA] hover:underline"
             >
               <span>Explore All</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -468,16 +468,16 @@ export function Showcase({
 
       {/* F. Trending Products (Horizontal Carousel) */}
       {trendingProducts.length > 0 && (
-        <section aria-label="Trending Products" className="min-w-0 rounded-xl border border-[#E5E9F0] bg-[#F5F7FA] p-3.5 sm:p-7">
+        <section aria-label="Trending Products" className="min-w-0 rounded-xl border border-[#E2EAF1] bg-[#F4F7FA] p-3.5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="inline-block rounded-md bg-[#F3EEFA] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#5B3D99]">
+              <span className="inline-block rounded-md bg-[#E8F1F7] px-2.5 py-0.5 text-[11px] font-bold text-[#1167AA]">
                 Trending Carousel
               </span>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
                 Trending Products
               </h2>
-              <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+              <p className="mt-1 text-xs text-[#607487] sm:text-sm">
                 Scroll horizontally to discover standout items across categories.
               </p>
             </div>
@@ -486,7 +486,7 @@ export function Showcase({
                 type="button"
                 onClick={() => scrollTrending(-1)}
                 aria-label="Scroll trending products left"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E9F0] bg-white text-[#202B3C] transition hover:border-[#123C70]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2EAF1] bg-white text-[#0B2239] transition hover:border-[#1167AA]"
               >
                 &lsaquo;
               </button>
@@ -494,7 +494,7 @@ export function Showcase({
                 type="button"
                 onClick={() => scrollTrending(1)}
                 aria-label="Scroll trending products right"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E9F0] bg-white text-[#202B3C] transition hover:border-[#123C70]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2EAF1] bg-white text-[#0B2239] transition hover:border-[#1167AA]"
               >
                 &rsaquo;
               </button>
@@ -527,10 +527,10 @@ export function Showcase({
               <span className="inline-block rounded-md bg-[#FCEEF2] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#A62849]">
                 Curated Spotlight
               </span>
-              <h2 className="mt-1 text-lg font-bold tracking-tight text-[#202B3C] sm:mt-1.5 sm:text-2xl">
+              <h2 className="mt-1 text-lg font-bold tracking-tight text-[#0B2239] sm:mt-1.5 sm:text-2xl">
                 Promotional Collection
               </h2>
-              <p className="mt-0.5 text-xs text-[#687386] sm:mt-1 sm:text-sm">
+              <p className="mt-0.5 text-xs text-[#607487] sm:mt-1 sm:text-sm">
                 Handpicked centerpiece showcase paired with complementary gear.
               </p>
             </div>
@@ -547,9 +547,9 @@ export function Showcase({
                 lead.description &&
                 !lead.description.toLowerCase().startsWith(lead.name.toLowerCase());
               return (
-                <div className="grid min-w-0 grid-cols-[108px_1fr] items-center gap-x-3.5 gap-y-3 rounded-xl border border-[#123C70]/15 bg-[#123C70] p-3.5 text-white sm:flex sm:flex-col sm:items-stretch sm:justify-between sm:p-7">
+                <div className="grid min-w-0 grid-cols-[108px_1fr] items-center gap-x-3.5 gap-y-3 rounded-xl border border-[#1167AA]/15 bg-[#1167AA] p-3.5 text-white sm:flex sm:flex-col sm:items-stretch sm:justify-between sm:p-7">
                   <div className="col-start-2 row-start-1 min-w-0 sm:order-1">
-                    <span className="inline-block rounded-md bg-[#F5B82E] px-2 py-0.5 text-[10px] font-bold text-[#202B3C] sm:px-2.5 sm:text-[11px]">
+                    <span className="inline-block rounded-md bg-[#FFC629] px-2 py-0.5 text-[10px] font-bold text-[#0B2239] sm:px-2.5 sm:text-[11px]">
                       {savedRs > 0 ? `Save ${formatPrice(savedRs)}` : lead.category}
                     </span>
                     <h3 className="mt-1.5 line-clamp-2 text-base font-extrabold leading-snug tracking-tight text-white sm:mt-3 sm:line-clamp-none sm:text-2xl">
@@ -598,7 +598,7 @@ export function Showcase({
                         type="button"
                         disabled={getMaxCartQuantity(lead) <= 0}
                         onClick={() => onAddToCart(lead)}
-                        className="rounded-lg bg-[#F5B82E] px-3.5 py-1.5 text-xs font-bold text-[#202B3C] transition hover:bg-[#e5a920] disabled:opacity-50 sm:px-4 sm:py-2"
+                        className="rounded-lg bg-[#FFC629] px-3.5 py-1.5 text-xs font-bold text-[#0B2239] transition hover:bg-[#e5a920] disabled:opacity-50 sm:px-4 sm:py-2"
                       >
                         {getMaxCartQuantity(lead) <= 0 ? "Out of stock" : "Add to Cart"}
                       </button>
@@ -616,12 +616,12 @@ export function Showcase({
                 return (
                   <div
                     key={`promo-sup-${item.id}`}
-                    className="flex min-w-0 items-center gap-3 rounded-xl border border-[#E5E9F0] bg-white p-3 transition hover:border-[#123C70]/35 hover:shadow-xs sm:gap-4 sm:p-4"
+                    className="flex min-w-0 items-center gap-3 rounded-xl border border-[#E2EAF1] bg-white p-3 transition hover:border-[#1167AA]/35 hover:shadow-xs sm:gap-4 sm:p-4"
                   >
                     <button
                       type="button"
                       onClick={() => onQuickView(item)}
-                      className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F5F7FA] sm:h-20 sm:w-24"
+                      className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F4F7FA] sm:h-20 sm:w-24"
                     >
                       <img
                         src={item.image}
@@ -636,7 +636,7 @@ export function Showcase({
                           {item.category}
                         </span>
                         {discount > 0 && (
-                          <span className="rounded bg-[#F5B82E] px-1.5 py-0.5 text-[10px] font-bold text-[#202B3C]">
+                          <span className="rounded bg-[#FFC629] px-1.5 py-0.5 text-[10px] font-bold text-[#0B2239]">
                             -{discount}%
                           </span>
                         )}
@@ -644,16 +644,16 @@ export function Showcase({
                       <button
                         type="button"
                         onClick={() => onQuickView(item)}
-                        className="mt-1 block truncate text-left text-sm font-bold text-[#202B3C] hover:text-[#123C70]"
+                        className="mt-1 block truncate text-left text-sm font-bold text-[#0B2239] hover:text-[#1167AA]"
                       >
                         {item.name}
                       </button>
                       <div className="mt-1 flex items-baseline gap-2">
-                        <span className="text-sm font-extrabold text-[#123C70]">
+                        <span className="text-sm font-extrabold text-[#1167AA]">
                           {formatPrice(item.price)}
                         </span>
                         {item.originalPrice && (
-                          <span className="text-xs text-[#687386] line-through">
+                          <span className="text-xs text-[#607487] line-through">
                             {formatPrice(item.originalPrice)}
                           </span>
                         )}
@@ -663,7 +663,7 @@ export function Showcase({
                       type="button"
                       disabled={out}
                       onClick={() => onAddToCart(item)}
-                      className="shrink-0 rounded-lg bg-[#123C70] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0E315C] disabled:bg-[#F5F7FA] disabled:text-[#687386]"
+                      className="shrink-0 rounded-lg bg-[#1167AA] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#064C7B] disabled:bg-[#F4F7FA] disabled:text-[#607487]"
                     >
                       {out ? "Out" : "Add"}
                     </button>
@@ -677,15 +677,15 @@ export function Showcase({
 
       {/* H. Shop by Brands (Only rendered when real brand attributes exist in catalog) */}
       {brands.length > 0 && (
-        <section aria-label="Shop by Brands" className="border-t border-[#E5E9F0] pt-10">
+        <section aria-label="Shop by Brands" className="border-t border-[#E2EAF1] pt-10">
           <div className="mb-5">
             <span className="inline-block rounded-md bg-[#ECFAF8] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0E746B]">
               Verified Brands
             </span>
-            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+            <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
               Shop by Brands
             </h2>
-            <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+            <p className="mt-1 text-xs text-[#607487] sm:text-sm">
               Brands currently stocked in the UrbanMarket catalog.
             </p>
           </div>
@@ -697,12 +697,12 @@ export function Showcase({
                   <button
                     type="button"
                     onClick={() => jumpToCatalog("")}
-                    className={`flex w-full flex-col items-center justify-center rounded-xl border ${tint.border} ${tint.card} px-4 py-5 text-center transition hover:border-[#123C70]`}
+                    className={`flex w-full flex-col items-center justify-center rounded-xl border ${tint.border} ${tint.card} px-4 py-5 text-center transition hover:border-[#1167AA]`}
                   >
-                    <span className="text-sm font-extrabold tracking-tight text-[#123C70]">
+                    <span className="text-sm font-extrabold tracking-tight text-[#1167AA]">
                       {brand.name}
                     </span>
-                    <span className="mt-1 text-[11px] text-[#687386]">
+                    <span className="mt-1 text-[11px] text-[#607487]">
                       {brand.count} {brand.count === 1 ? "item" : "items"}
                     </span>
                   </button>
@@ -721,17 +721,17 @@ export function Showcase({
               <span className="inline-block rounded-md bg-[#ECFAF8] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0E746B]">
                 New Arrivals
               </span>
-              <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h2 className="mt-1 text-[26px] font-black tracking-[-0.03em] text-[#0B2239] sm:text-[32px]">
                 Recently Added
               </h2>
-              <p className="mt-1 text-xs text-[#687386] sm:text-sm">
+              <p className="mt-1 text-xs text-[#607487] sm:text-sm">
                 Latest arrivals added to the store catalog.
               </p>
             </div>
             <button
               type="button"
               onClick={() => jumpToCatalog("")}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#123C70] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1167AA] hover:underline"
             >
               <span>Browse Catalog</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />

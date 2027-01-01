@@ -7,7 +7,7 @@ use argon2::{
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use sha2::{Digest, Sha256};
-use sqlx::MySqlPool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
@@ -57,7 +57,7 @@ fn validate_email(email: &str) -> Result<(), AppError> {
 // ==============================
 
 pub async fn register_user(
-    pool: &MySqlPool,
+    pool: &PgPool,
     request: RegisterRequest,
 ) -> Result<UserSummary, AppError> {
     let name = request.name.trim().to_string();
@@ -81,7 +81,7 @@ pub async fn register_user(
         ));
     }
 
-    let existing_user = sqlx::query("SELECT id FROM users WHERE email = ?")
+    let existing_user = sqlx::query("SELECT id FROM users WHERE email = $1")
         .bind(&email)
         .fetch_optional(pool)
         .await
@@ -107,7 +107,7 @@ pub async fn register_user(
 
     sqlx::query(
         "INSERT INTO users (id, name, email, password_hash, role)
-         VALUES (?, ?, ?, ?, 'user')",
+         VALUES ($1, $2, $3, $4, 'user')",
     )
     .bind(&user_id)
     .bind(&name)
@@ -183,7 +183,7 @@ fn refresh_expiration(config: &AppConfig) -> chrono::NaiveDateTime {
 // ==============================
 
 pub async fn login_user(
-    pool: &MySqlPool,
+    pool: &PgPool,
     config: &AppConfig,
     request: LoginRequest,
 ) -> Result<AuthResponse, AppError> {
@@ -197,7 +197,7 @@ pub async fn login_user(
     let user = sqlx::query_as::<_, User>(
         "SELECT id, name, email, password_hash, role
          FROM users
-         WHERE email = ?",
+         WHERE email = $1",
     )
     .bind(&email)
     .fetch_optional(pool)
@@ -234,7 +234,7 @@ pub async fn login_user(
 
     sqlx::query(
         "INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4)",
     )
     .bind(Uuid::new_v4().to_string())
     .bind(&user.id)
@@ -264,11 +264,11 @@ pub async fn login_user(
 // GET USER PROFILE
 // ==============================
 
-pub async fn get_user_profile(pool: &MySqlPool, user_id: &str) -> Result<UserProfile, AppError> {
+pub async fn get_user_profile(pool: &PgPool, user_id: &str) -> Result<UserProfile, AppError> {
     sqlx::query_as::<_, UserProfile>(
         "SELECT id, name, email, role, created_at
          FROM users
-         WHERE id = ?",
+         WHERE id = $1",
     )
     .bind(user_id)
     .fetch_optional(pool)
@@ -282,7 +282,7 @@ pub async fn get_user_profile(pool: &MySqlPool, user_id: &str) -> Result<UserPro
 // ==============================
 
 pub async fn refresh_access_token(
-    pool: &MySqlPool,
+    pool: &PgPool,
     config: &AppConfig,
     request: RefreshTokenRequest,
 ) -> Result<AuthResponse, AppError> {
@@ -301,7 +301,7 @@ pub async fn refresh_access_token(
         "SELECT users.id, users.name, users.email, users.role
          FROM refresh_tokens
          JOIN users ON users.id = refresh_tokens.user_id
-         WHERE refresh_tokens.token_hash = ?
+         WHERE refresh_tokens.token_hash = $1
          AND refresh_tokens.revoked_at IS NULL
          AND refresh_tokens.expires_at > UTC_TIMESTAMP()
          FOR UPDATE",
@@ -323,7 +323,7 @@ pub async fn refresh_access_token(
     let result = sqlx::query(
         "UPDATE refresh_tokens
          SET revoked_at = UTC_TIMESTAMP()
-         WHERE token_hash = ?
+         WHERE token_hash = $1
          AND revoked_at IS NULL",
     )
     .bind(&token_hash)
@@ -339,7 +339,7 @@ pub async fn refresh_access_token(
 
     sqlx::query(
         "INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4)",
     )
     .bind(Uuid::new_v4().to_string())
     .bind(&user_id)
@@ -371,7 +371,7 @@ pub async fn refresh_access_token(
 // LOGOUT USER
 // ==============================
 
-pub async fn logout_user(pool: &MySqlPool, request: LogoutRequest) -> Result<(), AppError> {
+pub async fn logout_user(pool: &PgPool, request: LogoutRequest) -> Result<(), AppError> {
     let raw_token = request.refresh_token.trim();
     if raw_token.is_empty() {
         return Err(AppError::BadRequest(
@@ -384,7 +384,7 @@ pub async fn logout_user(pool: &MySqlPool, request: LogoutRequest) -> Result<(),
     sqlx::query(
         "UPDATE refresh_tokens
          SET revoked_at = UTC_TIMESTAMP()
-         WHERE token_hash = ?
+         WHERE token_hash = $1
          AND revoked_at IS NULL",
     )
     .bind(&token_hash)
@@ -425,7 +425,7 @@ fn password_reset_expiration(config: &AppConfig) -> chrono::NaiveDateTime {
 }
 
 pub async fn request_password_reset(
-    pool: &MySqlPool,
+    pool: &PgPool,
     config: &AppConfig,
     email_sender: &dyn EmailSender,
     request: ForgotPasswordRequest,
@@ -433,7 +433,7 @@ pub async fn request_password_reset(
     let email = normalize_email(&request.email);
     validate_email(&email)?;
 
-    let user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = ?")
+    let user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = $1")
         .bind(&email)
         .fetch_optional(pool)
         .await
@@ -447,7 +447,7 @@ pub async fn request_password_reset(
     // Clean up expired or previously unused reset tokens for this user
     sqlx::query(
         "DELETE FROM password_reset_tokens
-         WHERE user_id = ?
+         WHERE user_id = $1
          AND (used_at IS NOT NULL OR expires_at <= UTC_TIMESTAMP())",
     )
     .bind(&user_id)
@@ -459,7 +459,7 @@ pub async fn request_password_reset(
     sqlx::query(
         "UPDATE password_reset_tokens
          SET used_at = UTC_TIMESTAMP()
-         WHERE user_id = ?
+         WHERE user_id = $1
          AND used_at IS NULL",
     )
     .bind(&user_id)
@@ -473,7 +473,7 @@ pub async fn request_password_reset(
 
     sqlx::query(
         "INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4)",
     )
     .bind(Uuid::new_v4().to_string())
     .bind(&user_id)
@@ -496,7 +496,7 @@ pub async fn request_password_reset(
 }
 
 pub async fn reset_password(
-    pool: &MySqlPool,
+    pool: &PgPool,
     request: ResetPasswordRequest,
 ) -> Result<(), AppError> {
     let raw_token = request.token.trim();
@@ -516,7 +516,7 @@ pub async fn reset_password(
         sqlx::query_as(
             "SELECT id, user_id, expires_at, used_at
              FROM password_reset_tokens
-             WHERE token_hash = ?
+             WHERE token_hash = $1
              FOR UPDATE",
         )
         .bind(&token_hash)
@@ -553,7 +553,7 @@ pub async fn reset_password(
     .map_err(|e| AppError::internal("Password hashing failed", e))?;
 
     // Update user's password atomically
-    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2")
         .bind(&password_hash)
         .bind(&user_id)
         .execute(&mut *tx)
@@ -564,7 +564,7 @@ pub async fn reset_password(
     let mark_used = sqlx::query(
         "UPDATE password_reset_tokens
          SET used_at = UTC_TIMESTAMP()
-         WHERE id = ?
+         WHERE id = $1
          AND used_at IS NULL",
     )
     .bind(&token_id)
@@ -582,7 +582,7 @@ pub async fn reset_password(
     sqlx::query(
         "UPDATE refresh_tokens
          SET revoked_at = UTC_TIMESTAMP()
-         WHERE user_id = ?
+         WHERE user_id = $1
          AND revoked_at IS NULL",
     )
     .bind(&user_id)

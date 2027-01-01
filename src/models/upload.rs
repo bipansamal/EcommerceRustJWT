@@ -7,7 +7,7 @@ pub struct ImageMetadataRow {
     pub id: String,
     pub filename: String,
     pub content_type: String,
-    pub size_bytes: u32,
+    pub size_bytes: i32,
     pub uploaded_by: Option<String>,
     pub created_at: DateTime<Utc>,
 }
@@ -17,7 +17,7 @@ pub struct ImageUploadResponse {
     pub id: String,
     pub filename: String,
     pub content_type: String,
-    pub size_bytes: u32,
+    pub size_bytes: i32,
     pub image_url: String,
     pub uploaded_by: Option<String>,
     pub created_at: DateTime<Utc>,

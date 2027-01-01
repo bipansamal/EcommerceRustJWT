@@ -4,7 +4,7 @@ use axum::{
     extract::{FromRef, FromRequestParts},
     http::request::Parts,
 };
-use sqlx::MySqlPool;
+use sqlx::PgPool;
 
 use super::auth::AuthUser;
 use crate::{config::AppConfig, error::AppError, models::user::UserSummary};
@@ -21,7 +21,7 @@ impl<S> FromRequestParts<S> for AdminUser
 where
     S: Send + Sync,
     Arc<AppConfig>: FromRef<S>,
-    MySqlPool: FromRef<S>,
+    PgPool: FromRef<S>,
 {
     type Rejection = AppError;
 
@@ -36,10 +36,10 @@ where
 
         // Verify the user still exists and still holds the admin role in the database.
         // This ensures demoted or deleted admins lose access immediately.
-        let pool = MySqlPool::from_ref(state);
+        let pool = PgPool::from_ref(state);
 
         let record = sqlx::query_as::<_, (String, String, String, String)>(
-            "SELECT id, name, email, role FROM users WHERE id = ?",
+            "SELECT id, name, email, role FROM users WHERE id = $1",
         )
         .bind(&auth_user.id)
         .fetch_optional(&pool)

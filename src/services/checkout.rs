@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde_json::json;
-use sqlx::{MySql, MySqlPool, Transaction};
+use sqlx::{Postgres, PgPool, Transaction};
 use uuid::Uuid;
 
 use crate::{
@@ -91,13 +91,13 @@ fn validate_payment_method(raw: Option<&str>) -> Result<String, AppError> {
 
 /// Validates cascading location hierarchy: city.region_id == region_id and area.city_id == city_id.
 async fn validate_location_hierarchy(
-    pool: &MySqlPool,
+    pool: &PgPool,
     region_id: &str,
     city_id: &str,
     area_id: &str,
 ) -> Result<(), AppError> {
     let city_region: Option<(String,)> =
-        sqlx::query_as("SELECT region_id FROM cities WHERE id = ?")
+        sqlx::query_as("SELECT region_id FROM cities WHERE id = $1")
             .bind(city_id)
             .fetch_optional(pool)
             .await
@@ -110,7 +110,7 @@ async fn validate_location_hierarchy(
         ));
     }
 
-    let area_city: Option<(String,)> = sqlx::query_as("SELECT city_id FROM areas WHERE id = ?")
+    let area_city: Option<(String,)> = sqlx::query_as("SELECT city_id FROM areas WHERE id = $1")
         .bind(area_id)
         .fetch_optional(pool)
         .await
@@ -130,26 +130,26 @@ async fn validate_location_hierarchy(
 // LOCATIONS
 // ==============================
 
-pub async fn list_regions(pool: &MySqlPool) -> Result<Vec<Region>, AppError> {
+pub async fn list_regions(pool: &PgPool) -> Result<Vec<Region>, AppError> {
     sqlx::query_as("SELECT id, name FROM regions ORDER BY name ASC")
         .fetch_all(pool)
         .await
         .map_err(AppError::internal_db)
 }
 
-pub async fn list_cities(pool: &MySqlPool, region_id: &str) -> Result<Vec<City>, AppError> {
-    sqlx::query_as("SELECT id, region_id, name FROM cities WHERE region_id = ? ORDER BY name ASC")
+pub async fn list_cities(pool: &PgPool, region_id: &str) -> Result<Vec<City>, AppError> {
+    sqlx::query_as("SELECT id, region_id, name FROM cities WHERE region_id = $1 ORDER BY name ASC")
         .bind(region_id.trim())
         .fetch_all(pool)
         .await
         .map_err(AppError::internal_db)
 }
 
-pub async fn list_areas(pool: &MySqlPool, city_id: &str) -> Result<Vec<Area>, AppError> {
+pub async fn list_areas(pool: &PgPool, city_id: &str) -> Result<Vec<Area>, AppError> {
     let rows: Vec<AreaRow> = sqlx::query_as(
-        "SELECT id, city_id, name, CAST(delivery_fee AS CHAR) AS delivery_fee_str
+        "SELECT id, city_id, name, CAST(delivery_fee AS TEXT) AS delivery_fee_str
          FROM areas
-         WHERE city_id = ?
+         WHERE city_id = $1
          ORDER BY name ASC",
     )
     .bind(city_id.trim())
@@ -164,10 +164,10 @@ pub async fn list_areas(pool: &MySqlPool, city_id: &str) -> Result<Vec<Area>, Ap
 // ==============================
 
 pub async fn list_addresses(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
 ) -> Result<Vec<DeliveryAddress>, AppError> {
-    let sql = format!("{ADDRESS_SELECT} WHERE a.user_id = ? ORDER BY a.is_default DESC, a.updated_at DESC");
+    let sql = format!("{ADDRESS_SELECT} WHERE a.user_id = $1 ORDER BY a.is_default DESC, a.updated_at DESC");
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(user_id)
         .fetch_all(pool)
@@ -176,11 +176,11 @@ pub async fn list_addresses(
 }
 
 pub async fn get_address(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     address_id: &str,
 ) -> Result<DeliveryAddress, AppError> {
-    let sql = format!("{ADDRESS_SELECT} WHERE a.id = ? AND a.user_id = ?");
+    let sql = format!("{ADDRESS_SELECT} WHERE a.id = $1 AND a.user_id = $2");
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(address_id)
         .bind(user_id)
@@ -191,7 +191,7 @@ pub async fn get_address(
 }
 
 pub async fn create_address(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     req: CreateAddressRequest,
 ) -> Result<DeliveryAddress, AppError> {
@@ -213,7 +213,7 @@ pub async fn create_address(
 
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
     if is_default {
-        sqlx::query("UPDATE delivery_addresses SET is_default = FALSE WHERE user_id = ?")
+        sqlx::query("UPDATE delivery_addresses SET is_default = FALSE WHERE user_id = $1")
             .bind(user_id)
             .execute(&mut *tx)
             .await
@@ -225,7 +225,7 @@ pub async fn create_address(
         "INSERT INTO delivery_addresses
             (id, user_id, full_name, phone_number, region_id, city_id, area_id,
              building_house_floor_street, colony_suburb_locality_landmark, address_line, label, is_default)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     )
     .bind(&id)
     .bind(user_id)
@@ -248,7 +248,7 @@ pub async fn create_address(
 }
 
 pub async fn update_address(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     address_id: &str,
     req: UpdateAddressRequest,
@@ -287,7 +287,7 @@ pub async fn update_address(
 
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
     if is_default {
-        sqlx::query("UPDATE delivery_addresses SET is_default = FALSE WHERE user_id = ?")
+        sqlx::query("UPDATE delivery_addresses SET is_default = FALSE WHERE user_id = $1")
             .bind(user_id)
             .execute(&mut *tx)
             .await
@@ -296,10 +296,10 @@ pub async fn update_address(
 
     sqlx::query(
         "UPDATE delivery_addresses
-         SET full_name = ?, phone_number = ?, region_id = ?, city_id = ?, area_id = ?,
-             building_house_floor_street = ?, colony_suburb_locality_landmark = ?,
-             address_line = ?, label = ?, is_default = ?
-         WHERE id = ? AND user_id = ?",
+         SET full_name = $1, phone_number = $2, region_id = $3, city_id = $4, area_id = $5,
+             building_house_floor_street = $6, colony_suburb_locality_landmark = $7,
+             address_line = $8, label = $9, is_default = $10
+         WHERE id = $11 AND user_id = $12",
     )
     .bind(&full_name)
     .bind(&phone_number)
@@ -322,11 +322,11 @@ pub async fn update_address(
 }
 
 pub async fn delete_address(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     address_id: &str,
 ) -> Result<(), AppError> {
-    let result = sqlx::query("DELETE FROM delivery_addresses WHERE id = ? AND user_id = ?")
+    let result = sqlx::query("DELETE FROM delivery_addresses WHERE id = $1 AND user_id = $2")
         .bind(address_id)
         .bind(user_id)
         .execute(pool)
@@ -344,13 +344,13 @@ pub async fn delete_address(
 // ==============================
 
 pub async fn get_invoice_contact(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
 ) -> Result<InvoiceContact, AppError> {
     let row: Option<InvoiceContact> = sqlx::query_as(
         "SELECT user_id, full_name, email, phone_number, pan_number, updated_at
          FROM invoice_contacts
-         WHERE user_id = ?",
+         WHERE user_id = $1",
     )
     .bind(user_id)
     .fetch_optional(pool)
@@ -368,7 +368,7 @@ pub async fn get_invoice_contact(
 }
 
 pub async fn update_invoice_contact(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     req: UpdateInvoiceContactRequest,
 ) -> Result<InvoiceContact, AppError> {
@@ -384,12 +384,12 @@ pub async fn update_invoice_contact(
 
     sqlx::query(
         "INSERT INTO invoice_contacts (user_id, full_name, email, phone_number, pan_number)
-         VALUES (?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE
-            full_name = VALUES(full_name),
-            email = VALUES(email),
-            phone_number = VALUES(phone_number),
-            pan_number = VALUES(pan_number)",
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (user_id) DO UPDATE SET
+            full_name = EXCLUDED.full_name,
+            email = EXCLUDED.email,
+            phone_number = EXCLUDED.phone_number,
+            pan_number = EXCLUDED.pan_number",
     )
     .bind(user_id)
     .bind(&full_name)
@@ -408,8 +408,8 @@ pub async fn update_invoice_contact(
 // ==============================
 
 async fn compute_promo_discount_in_tx(
-    tx: Option<&mut Transaction<'_, MySql>>,
-    pool: &MySqlPool,
+    tx: Option<&mut Transaction<'_, Postgres>>,
+    pool: &PgPool,
     code_raw: &str,
     order_subtotal_cents: i64,
 ) -> Result<(String, i64, String), AppError> {
@@ -429,10 +429,10 @@ async fn compute_promo_discount_in_tx(
         Option<DateTime<Utc>>,
     )> = if let Some(t) = tx {
         sqlx::query_as(
-            "SELECT id, discount_type, CAST(discount_value AS CHAR), CAST(min_order_amount AS CHAR),
+            "SELECT id, discount_type, CAST(discount_value AS TEXT), CAST(min_order_amount AS TEXT),
                     max_uses, used_count, active, expires_at
              FROM promo_codes
-             WHERE code = ?
+             WHERE code = $1
              FOR UPDATE",
         )
         .bind(&code)
@@ -441,10 +441,10 @@ async fn compute_promo_discount_in_tx(
         .map_err(AppError::internal_db)?
     } else {
         sqlx::query_as(
-            "SELECT id, discount_type, CAST(discount_value AS CHAR), CAST(min_order_amount AS CHAR),
+            "SELECT id, discount_type, CAST(discount_value AS TEXT), CAST(min_order_amount AS TEXT),
                     max_uses, used_count, active, expires_at
              FROM promo_codes
-             WHERE code = ?",
+             WHERE code = $1",
         )
         .bind(&code)
         .fetch_optional(pool)
@@ -491,7 +491,7 @@ async fn compute_promo_discount_in_tx(
 }
 
 pub async fn calculate_checkout_summary(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     req: CheckoutSummaryRequest,
 ) -> Result<CheckoutSummary, AppError> {
@@ -527,7 +527,7 @@ pub async fn calculate_checkout_summary(
 }
 
 pub async fn apply_promo(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     req: ApplyPromoRequest,
 ) -> Result<CheckoutSummary, AppError> {
@@ -547,7 +547,7 @@ pub async fn apply_promo(
 // ==============================
 
 pub async fn checkout_order(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     req: CheckoutOrderRequest,
 ) -> Result<OrderDetail, AppError> {
@@ -570,13 +570,13 @@ pub async fn checkout_order(
         Option<String>,
         Option<bool>,
     )> = sqlx::query_as(
-        "SELECT ci.product_id, p.name, CAST(p.price AS CHAR), p.stock, p.is_active, ci.quantity,
-                p.tax_enabled, COALESCE(p.tax_type, tr.name), CAST(COALESCE(p.tax_percentage, tr.rate) AS CHAR), p.price_includes_tax
+        "SELECT ci.product_id, p.name, CAST(p.price AS TEXT), p.stock, p.is_active, ci.quantity,
+                p.tax_enabled, COALESCE(p.tax_type, tr.name), CAST(COALESCE(p.tax_percentage, tr.rate) AS TEXT), p.price_includes_tax
          FROM cart_items ci
          INNER JOIN products p ON p.id = ci.product_id
          LEFT JOIN tax_rates tr ON tr.id = p.tax_rate_id
-         WHERE ci.user_id = ?
-         FOR UPDATE",
+         WHERE ci.user_id = $1
+         FOR UPDATE OF ci, p",
     )
     .bind(user_id)
     .fetch_all(&mut *tx)
@@ -638,7 +638,7 @@ pub async fn checkout_order(
         order_tax_cents += tax_res.tax_cents;
         order_items_total_cents += tax_res.total_cents;
 
-        sqlx::query("UPDATE products SET stock = stock - ? WHERE id = ?")
+        sqlx::query("UPDATE products SET stock = stock - $1 WHERE id = $2")
             .bind(quantity)
             .bind(&product_id)
             .execute(&mut *tx)
@@ -670,7 +670,7 @@ pub async fn checkout_order(
         Some(code) => {
             let (promo_id, disc, normalized) =
                 compute_promo_discount_in_tx(Some(&mut tx), pool, code, order_subtotal_cents).await?;
-            sqlx::query("UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?")
+            sqlx::query("UPDATE promo_codes SET used_count = used_count + 1 WHERE id = $1")
                 .bind(&promo_id)
                 .execute(&mut *tx)
                 .await
@@ -691,15 +691,15 @@ pub async fn checkout_order(
         address.city_name,
         address.region_name
     );
-    let address_snapshot = json!(address).to_string();
-    let invoice_snapshot = json!(invoice_contact).to_string();
+    let address_snapshot = sqlx::types::Json(json!(address));
+    let invoice_snapshot = sqlx::types::Json(json!(invoice_contact));
 
     sqlx::query(
         "INSERT INTO orders
             (id, user_id, status, subtotal_amount, tax_amount, discount_amount, delivery_fee,
              total_amount, payment_method, promo_code, delivery_address_id, shipping_address,
              shipping_address_snapshot, invoice_contact_snapshot, notes)
-         VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, 'pending', $3::NUMERIC, $4::NUMERIC, $5::NUMERIC, $6::NUMERIC, $7::NUMERIC, $8, $9, $10, $11, $12, $13, $14)",
     )
     .bind(&order_id)
     .bind(user_id)
@@ -712,8 +712,8 @@ pub async fn checkout_order(
     .bind(&promo_code)
     .bind(&address.id)
     .bind(&shipping_address_text)
-    .bind(&address_snapshot)
-    .bind(&invoice_snapshot)
+    .bind(address_snapshot)
+    .bind(invoice_snapshot)
     .bind(&req.notes)
     .execute(&mut *tx)
     .await
@@ -737,7 +737,7 @@ pub async fn checkout_order(
             "INSERT INTO order_items
                 (id, order_id, product_id, product_name, unit_price, quantity,
                  tax_enabled, tax_name, tax_rate, price_includes_tax, subtotal, tax_amount, line_total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             VALUES ($1, $2, $3, $4, $5::NUMERIC, $6, $7, $8, $9::NUMERIC, $10, $11::NUMERIC, $12::NUMERIC, $13::NUMERIC)",
         )
         .bind(Uuid::new_v4().to_string())
         .bind(&order_id)
@@ -759,7 +759,7 @@ pub async fn checkout_order(
 
     sqlx::query(
         "INSERT INTO order_status_history (id, order_id, old_status, new_status, changed_by, note)
-         VALUES (?, ?, NULL, 'pending', ?, 'Order placed via checkout')",
+         VALUES ($1, $2, NULL, 'pending', $3, 'Order placed via checkout')",
     )
     .bind(Uuid::new_v4().to_string())
     .bind(&order_id)
@@ -768,7 +768,7 @@ pub async fn checkout_order(
     .await
     .map_err(AppError::internal_db)?;
 
-    sqlx::query("DELETE FROM cart_items WHERE user_id = ?")
+    sqlx::query("DELETE FROM cart_items WHERE user_id = $1")
         .bind(user_id)
         .execute(&mut *tx)
         .await

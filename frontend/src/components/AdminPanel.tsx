@@ -515,11 +515,11 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
   };
 
   return (
-    <div className="flex min-h-screen flex-1 bg-[#F5F7FA] text-[#202B3C]">
+    <div className="flex min-h-screen flex-1 bg-[#F4F7FA] text-[#0B2239]">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#202B3C]/45 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0B2239]/45 backdrop-blur-xs lg:hidden"
           role="presentation"
           onClick={() => setSidebarOpen(false)}
         />
@@ -528,17 +528,17 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
       {/* Left Deep-Blue Portal Sidebar (matching UrbanMarket storefront palette) */}
       <aside
         aria-label="Admin sidebar navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-[#0E315C] bg-[#123C70] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-[#064C7B] bg-[#1167AA] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F5B82E] text-xs font-extrabold text-[#202B3C]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFC629] text-xs font-extrabold text-[#0B2239]">
               UM
             </span>
             <span className="text-sm font-extrabold tracking-tight text-white">
-              Urban<span className="text-[#F5B82E]">Portal</span>
+              Urban<span className="text-[#FFC629]">Portal</span>
             </span>
           </div>
           <button
@@ -568,7 +568,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className={`h-2 w-2 rounded-full ${tab === "products" ? "bg-[#F5B82E]" : "bg-white/40"}`} />
+                <span className={`h-2 w-2 rounded-full ${tab === "products" ? "bg-[#FFC629]" : "bg-white/40"}`} />
                 Manage Products
               </span>
               <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
@@ -588,11 +588,11 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className={`h-2 w-2 rounded-full ${tab === "orders" ? "bg-[#F5B82E]" : "bg-white/40"}`} />
+                <span className={`h-2 w-2 rounded-full ${tab === "orders" ? "bg-[#FFC629]" : "bg-white/40"}`} />
                 Orders
               </span>
               {pendingOrdersCount > 0 && (
-                <span className="rounded-full bg-[#F5B82E] px-2 py-0.5 text-[10px] font-extrabold text-[#202B3C]">
+                <span className="rounded-full bg-[#FFC629] px-2 py-0.5 text-[10px] font-extrabold text-[#0B2239]">
                   {pendingOrdersCount}
                 </span>
               )}
@@ -610,7 +610,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className={`h-2 w-2 rounded-full ${tab === "media" ? "bg-[#F5B82E]" : "bg-white/40"}`} />
+                <span className={`h-2 w-2 rounded-full ${tab === "media" ? "bg-[#FFC629]" : "bg-white/40"}`} />
                 Media Library
               </span>
             </button>
@@ -631,7 +631,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   : "text-white/80 hover:bg-white/10 hover:text-white"
               }`}
             >
-              <span className={`h-2 w-2 rounded-full ${tab === "tax" ? "bg-[#F5B82E]" : "bg-white/40"}`} />
+              <span className={`h-2 w-2 rounded-full ${tab === "tax" ? "bg-[#FFC629]" : "bg-white/40"}`} />
               Tax Settings
             </button>
           </div>
@@ -661,30 +661,30 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
       {/* Main Content Area */}
       <main className="min-w-0 flex-1">
         {/* Top Portal Utility Bar */}
-        <div className="flex h-14 items-center justify-between gap-3 border-b border-[#E5E9F0] bg-white px-4 sm:px-6">
+        <div className="flex h-14 items-center justify-between gap-3 border-b border-[#E2EAF1] bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E9F0] text-[#202B3C] hover:bg-[#F5F7FA] lg:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2EAF1] text-[#0B2239] hover:bg-[#F4F7FA] lg:hidden"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[#202B3C]">
+              <p className="truncate text-sm font-bold text-[#0B2239]">
                 {sectionMeta[tab].title}
               </p>
-              <p className="hidden truncate text-[11px] text-[#687386] sm:block">
+              <p className="hidden truncate text-[11px] text-[#607487] sm:block">
                 Store Management Dashboard
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="cursor-pointer rounded-lg border border-[#E5E9F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#202B3C] transition hover:border-[#123C70]">
+            <label className="cursor-pointer rounded-lg border border-[#E2EAF1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2239] transition hover:border-[#1167AA]">
               <span>{importingCsv ? "Importing..." : "Import CSV"}</span>
               <input
                 type="file"
@@ -703,15 +703,15 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               type="button"
               disabled={exportingCsv}
               onClick={() => void handleExportCsv()}
-              className="rounded-lg border border-[#E5E9F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#202B3C] transition hover:border-[#123C70] disabled:opacity-50"
+              className="rounded-lg border border-[#E2EAF1] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2239] transition hover:border-[#1167AA] disabled:opacity-50"
             >
               {exportingCsv ? "Exporting..." : "Export CSV"}
             </button>
-            <div className="hidden items-center gap-2 rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] py-1 pl-1.5 pr-2.5 sm:flex">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F5B82E] text-[10px] font-bold text-[#202B3C]">
+            <div className="hidden items-center gap-2 rounded-lg border border-[#E2EAF1] bg-[#F4F7FA] py-1 pl-1.5 pr-2.5 sm:flex">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FFC629] text-[10px] font-bold text-[#0B2239]">
                 {adminInitials}
               </span>
-              <span className="max-w-[110px] truncate text-xs font-semibold text-[#202B3C]">
+              <span className="max-w-[110px] truncate text-xs font-semibold text-[#0B2239]">
                 {currentUser?.name}
               </span>
             </div>
@@ -722,10 +722,10 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
           {/* Page Title + List/Board Switcher + Primary CTA */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-[#202B3C] sm:text-2xl">
+              <h1 className="text-xl font-extrabold tracking-tight text-[#0B2239] sm:text-2xl">
                 {sectionMeta[tab].title}
               </h1>
-              <p className="text-xs text-[#687386]">{sectionMeta[tab].subtitle}</p>
+              <p className="text-xs text-[#607487]">{sectionMeta[tab].subtitle}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -733,7 +733,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                 <div
                   role="group"
                   aria-label="Product view layout"
-                  className="inline-flex rounded-lg border border-[#E5E9F0] bg-white p-0.5 text-xs font-semibold"
+                  className="inline-flex rounded-lg border border-[#E2EAF1] bg-white p-0.5 text-xs font-semibold"
                 >
                   <button
                     type="button"
@@ -741,8 +741,8 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                     onClick={() => setViewMode("list")}
                     className={`rounded-md px-3 py-1.5 transition ${
                       viewMode === "list"
-                        ? "bg-[#123C70] text-white"
-                        : "text-[#687386] hover:text-[#202B3C]"
+                        ? "bg-[#1167AA] text-white"
+                        : "text-[#607487] hover:text-[#0B2239]"
                     }`}
                   >
                     List
@@ -753,8 +753,8 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                     onClick={() => setViewMode("board")}
                     className={`rounded-md px-3 py-1.5 transition ${
                       viewMode === "board"
-                        ? "bg-[#123C70] text-white"
-                        : "text-[#687386] hover:text-[#202B3C]"
+                        ? "bg-[#1167AA] text-white"
+                        : "text-[#607487] hover:text-[#0B2239]"
                     }`}
                   >
                     Board
@@ -765,7 +765,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               <button
                 type="button"
                 onClick={() => openCreateForm()}
-                className="rounded-lg bg-[#123C70] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0E315C]"
+                className="rounded-lg bg-[#1167AA] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#064C7B]"
               >
                 + New Product
               </button>
@@ -820,79 +820,79 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               </div>
             )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#687386]">Total Products</p>
-                  <span className="text-xs font-bold text-[#123C70]">Catalog</span>
+                  <p className="text-xs font-semibold text-[#607487]">Total Products</p>
+                  <span className="text-xs font-bold text-[#1167AA]">Catalog</span>
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#202B3C]">
+                <p className="mt-2 text-2xl font-extrabold text-[#0B2239]">
                   {dashboardQuery.isPending ? "..." : (stats?.total_products ?? 0)}
                 </p>
-                <p className="mt-1 text-[11px] text-[#687386]">All catalog entries</p>
+                <p className="mt-1 text-[11px] text-[#607487]">All catalog entries</p>
               </div>
 
-              <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#687386]">Active Listings</p>
-                  <CheckIcon className="h-3.5 w-3.5 text-[#16865B]" />
+                  <p className="text-xs font-semibold text-[#607487]">Active Listings</p>
+                  <CheckIcon className="h-3.5 w-3.5 text-[#0F8A4F]" />
                 </div>
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-extrabold text-[#16865B]">
+                  <span className="text-2xl font-extrabold text-[#0F8A4F]">
                     {dashboardQuery.isPending ? "..." : (stats?.active_products ?? 0)}
                   </span>
-                  <span className="text-xs font-semibold text-[#687386]">({activePct}%)</span>
+                  <span className="text-xs font-semibold text-[#607487]">({activePct}%)</span>
                 </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E9F0]">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2EAF1]">
                   <div
-                    className="h-full rounded-full bg-[#16865B] transition-all"
+                    className="h-full rounded-full bg-[#0F8A4F] transition-all"
                     style={{ width: `${activePct}%` }}
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#687386]">Pending Orders</p>
-                  <span className="h-2 w-2 rounded-full bg-[#F5B82E]" />
+                  <p className="text-xs font-semibold text-[#607487]">Pending Orders</p>
+                  <span className="h-2 w-2 rounded-full bg-[#FFC629]" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#123C70]">
+                <p className="mt-2 text-2xl font-extrabold text-[#1167AA]">
                   {pendingOrdersCount}
                 </p>
-                <p className="mt-1 text-[11px] text-[#687386]">Awaiting confirmation</p>
+                <p className="mt-1 text-[11px] text-[#607487]">Awaiting confirmation</p>
               </div>
 
-              <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#687386]">Low Stock Alerts</p>
+                  <p className="text-xs font-semibold text-[#607487]">Low Stock Alerts</p>
                   <span className="h-2 w-2 rounded-full bg-[#B42318]" />
                 </div>
                 <p className="mt-2 text-2xl font-extrabold text-[#B42318]">
                   {dashboardQuery.isPending ? "..." : (stats?.low_stock_products ?? 0)}
                 </p>
-                <p className="mt-1 text-[11px] text-[#687386]">Products needing restock</p>
+                <p className="mt-1 text-[11px] text-[#607487]">Products needing restock</p>
               </div>
 
               {stats?.total_users === null ? (
-                <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+                <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#687386]">Media Assets</p>
-                    <span className="text-[11px] font-bold text-[#123C70]">Files</span>
+                    <p className="text-xs font-semibold text-[#607487]">Media Assets</p>
+                    <span className="text-[11px] font-bold text-[#1167AA]">Files</span>
                   </div>
-                  <p className="mt-2 text-2xl font-extrabold text-[#202B3C]">
+                  <p className="mt-2 text-2xl font-extrabold text-[#0B2239]">
                     {dashboardQuery.isPending ? "..." : (stats?.media_count ?? 0)}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#687386]">Stored product images</p>
+                  <p className="mt-1 text-[11px] text-[#607487]">Stored product images</p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-[#E5E9F0] bg-white p-4">
+                <div className="rounded-xl border border-[#E2EAF1] bg-white p-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#687386]">Total Users</p>
-                    <span className="text-[11px] font-bold text-[#123C70]">Users</span>
+                    <p className="text-xs font-semibold text-[#607487]">Total Users</p>
+                    <span className="text-[11px] font-bold text-[#1167AA]">Users</span>
                   </div>
-                  <p className="mt-2 text-2xl font-extrabold text-[#202B3C]">
+                  <p className="mt-2 text-2xl font-extrabold text-[#0B2239]">
                     {dashboardQuery.isPending ? "..." : (stats?.total_users ?? 0)}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#687386]">Registered accounts</p>
+                  <p className="mt-1 text-[11px] text-[#607487]">Registered accounts</p>
                 </div>
               )}
             </div>
@@ -901,9 +901,9 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
       {tab === "products" ? (
         <section aria-label="Manage products" className="space-y-4">
           {/* Clean Horizontal Search & Filter Toolbar */}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E9F0] bg-white p-2.5">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E2EAF1] bg-white p-2.5">
             <div className="relative min-w-[220px] flex-1">
-              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#687386]" />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#607487]" />
               <input
                 type="search"
                 aria-label="Search admin products"
@@ -913,7 +913,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   setPage(1);
                 }}
                 placeholder="Search products, SKU, category..."
-                className="w-full rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] py-2 pl-9 pr-3 text-xs text-[#202B3C] placeholder:text-[#687386] focus:border-[#123C70] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[#E2EAF1] bg-[#F4F7FA] py-2 pl-9 pr-3 text-xs text-[#0B2239] placeholder:text-[#607487] focus:border-[#1167AA] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -924,7 +924,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                 setCategoryFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs font-medium text-[#202B3C] focus:border-[#123C70] focus:outline-none"
+              className="rounded-lg border border-[#E2EAF1] bg-white px-3 py-2 text-xs font-medium text-[#0B2239] focus:border-[#1167AA] focus:outline-none"
             >
               <option value="">All categories</option>
               {existingCategories.map((c) => (
@@ -941,7 +941,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                 setActiveFilter(e.target.value as ActiveFilter);
                 setPage(1);
               }}
-              className="rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs font-medium text-[#202B3C] focus:border-[#123C70] focus:outline-none"
+              className="rounded-lg border border-[#E2EAF1] bg-white px-3 py-2 text-xs font-medium text-[#0B2239] focus:border-[#1167AA] focus:outline-none"
             >
               <option value="all">All statuses</option>
               <option value="active">Active only</option>
@@ -955,7 +955,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                 setSort(e.target.value as AdminSort);
                 setPage(1);
               }}
-              className="rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs font-medium text-[#202B3C] focus:border-[#123C70] focus:outline-none"
+              className="rounded-lg border border-[#E2EAF1] bg-white px-3 py-2 text-xs font-medium text-[#0B2239] focus:border-[#1167AA] focus:outline-none"
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -965,7 +965,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
               <option value="name_desc">Name: Z to A</option>
             </select>
 
-            <label className="flex items-center gap-1.5 rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs font-semibold text-[#202B3C]">
+            <label className="flex items-center gap-1.5 rounded-lg border border-[#E2EAF1] bg-white px-3 py-2 text-xs font-semibold text-[#0B2239]">
               <input
                 type="checkbox"
                 checked={inStockOnly}
@@ -987,20 +987,20 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
           )}
 
           {/* Product Rows (List Mode) / Cards (Board Mode) */}
-          <div className="overflow-hidden rounded-xl border border-[#E5E9F0] bg-white">
+          <div className="overflow-hidden rounded-xl border border-[#E2EAF1] bg-white">
             {productsQuery.isPending ? (
-              <div className="px-4 py-10 text-center text-sm text-[#687386]">
+              <div className="px-4 py-10 text-center text-sm text-[#607487]">
                 Loading products...
               </div>
             ) : adminProducts.length === 0 ? (
               <div className="px-4 py-10 text-center">
-                <p className="font-semibold text-[#202B3C]">No products found</p>
-                <p className="mt-1 text-xs text-[#687386]">
+                <p className="font-semibold text-[#0B2239]">No products found</p>
+                <p className="mt-1 text-xs text-[#607487]">
                   Create your first product or adjust your search filters.
                 </p>
               </div>
             ) : viewMode === "list" ? (
-              <ul className="divide-y divide-[#E5E9F0]">
+              <ul className="divide-y divide-[#E2EAF1]">
                 {adminProducts.map((p) => {
                   const lowStock = (p.stock ?? 0) <= 5;
                   const confirmingDelete = confirmDeleteId === p.id;
@@ -1009,7 +1009,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   return (
                     <li
                       key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#F5F7FA]/75"
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#F4F7FA]/75"
                     >
                       {/* Left: Status dot + Thumbnail + Title/Meta */}
                       <div className="flex min-w-[240px] flex-1 items-center gap-3">
@@ -1017,7 +1017,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                           aria-hidden="true"
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                             activeItem && (p.stock ?? 0) > 0
-                              ? "bg-[#16865B] text-white"
+                              ? "bg-[#0F8A4F] text-white"
                               : "border border-[#CBD5E1] bg-white"
                           }`}
                         >
@@ -1034,38 +1034,38 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                               e.currentTarget.src = p.fallbackImage;
                             }
                           }}
-                          className="h-10 w-10 shrink-0 rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] object-cover"
+                          className="h-10 w-10 shrink-0 rounded-lg border border-[#E2EAF1] bg-[#F4F7FA] object-cover"
                         />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-bold text-[#202B3C]">{p.name}</p>
+                            <p className="truncate text-sm font-bold text-[#0B2239]">{p.name}</p>
                             <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${tint.pill}`}>
                               {p.category}
                             </span>
                             {p.brand && (
-                              <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#123C70]">
+                              <span className="rounded bg-[#F4F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#1167AA]">
                                 {p.brand}
                               </span>
                             )}
                             {p.sku && (
-                              <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#687386]">
+                              <span className="rounded bg-[#F4F7FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#607487]">
                                 {p.sku}
                               </span>
                             )}
                             {p.specs && p.specs.length > 0 && (
-                              <span className="rounded bg-[#EEF5FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#123C70]">
+                              <span className="rounded bg-[#EEF5FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#1167AA]">
                                 {p.specs.length} specs
                               </span>
                             )}
                             {p.taxEnabled && p.taxPercentage !== undefined && (
-                              <span className="rounded bg-[#EEF5FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#123C70]">
+                              <span className="rounded bg-[#EEF5FC] px-1.5 py-0.5 text-[10px] font-semibold text-[#1167AA]">
                                 {p.taxType ?? "VAT"} {p.taxPercentage}%
                               </span>
                             )}
                           </div>
                           {p.description && (
-                            <p className="mt-0.5 line-clamp-1 text-xs text-[#687386]">
+                            <p className="mt-0.5 line-clamp-1 text-xs text-[#607487]">
                               {p.description}
                             </p>
                           )}
@@ -1074,7 +1074,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
 
                       {/* Right: Price + Stock Badge + Active Badge + Row Actions */}
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="min-w-[85px] text-right text-sm font-extrabold text-[#123C70]">
+                        <span className="min-w-[85px] text-right text-sm font-extrabold text-[#1167AA]">
                           {formatPrice(p.price)}
                         </span>
 
@@ -1084,7 +1084,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                               ? "bg-red-100 text-red-800"
                               : lowStock
                                 ? "bg-amber-100 text-amber-800"
-                                : "bg-[#EAF5EF] text-[#16865B]"
+                                : "bg-[#EAF5EF] text-[#0F8A4F]"
                           }`}
                         >
                           {p.stock ?? 0} units
@@ -1101,7 +1101,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                           }
                           className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                             activeItem
-                              ? "bg-[#EEF5FC] text-[#123C70] hover:bg-[#dceafb]"
+                              ? "bg-[#EEF5FC] text-[#1167AA] hover:bg-[#dceafb]"
                               : "bg-slate-200 text-slate-700 hover:bg-slate-300"
                           }`}
                         >
@@ -1111,7 +1111,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                         <button
                           type="button"
                           onClick={() => openEditForm(p)}
-                          className="rounded-md border border-[#E5E9F0] px-2.5 py-1 text-[11px] font-semibold text-[#202B3C] hover:border-[#123C70]"
+                          className="rounded-md border border-[#E2EAF1] px-2.5 py-1 text-[11px] font-semibold text-[#0B2239] hover:border-[#1167AA]"
                         >
                           Edit
                         </button>
@@ -1129,7 +1129,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-md border border-[#E5E9F0] px-2 py-1 text-[11px] font-semibold text-[#687386]"
+                              className="rounded-md border border-[#E2EAF1] px-2 py-1 text-[11px] font-semibold text-[#607487]"
                             >
                               Cancel
                             </button>
@@ -1157,7 +1157,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   return (
                     <div
                       key={p.id}
-                      className="flex flex-col rounded-xl border border-[#E5E9F0] bg-white p-4 transition hover:border-[#123C70]/40 hover:shadow-xs"
+                      className="flex flex-col rounded-xl border border-[#E2EAF1] bg-white p-4 transition hover:border-[#1167AA]/40 hover:shadow-xs"
                     >
                       <div className="flex items-start gap-3">
                         <img
@@ -1168,25 +1168,25 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                               e.currentTarget.src = p.fallbackImage;
                             }
                           }}
-                          className="h-14 w-14 shrink-0 rounded-lg border border-[#E5E9F0] bg-[#F5F7FA] object-cover"
+                          className="h-14 w-14 shrink-0 rounded-lg border border-[#E2EAF1] bg-[#F4F7FA] object-cover"
                         />
                         <div className="min-w-0 flex-1">
                           <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold ${tint.pill}`}>
                             {p.category}
                           </span>
-                          <p className="mt-1 truncate text-sm font-bold text-[#202B3C]">{p.name}</p>
-                          <p className="text-xs font-extrabold text-[#123C70]">{formatPrice(p.price)}</p>
+                          <p className="mt-1 truncate text-sm font-bold text-[#0B2239]">{p.name}</p>
+                          <p className="text-xs font-extrabold text-[#1167AA]">{formatPrice(p.price)}</p>
                         </div>
                       </div>
                       <div className="mt-3 flex items-center justify-between border-t border-[#F1F5F9] pt-3 text-[11px]">
-                        <span className="font-semibold text-[#687386]">
+                        <span className="font-semibold text-[#607487]">
                           Stock: {p.stock ?? 0} | {activeItem ? "Active" : "Inactive"}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditForm(p)}
-                            className="rounded border border-[#E5E9F0] px-2.5 py-1 font-semibold text-[#202B3C] hover:border-[#123C70]"
+                            className="rounded border border-[#E2EAF1] px-2.5 py-1 font-semibold text-[#0B2239] hover:border-[#1167AA]"
                           >
                             Edit
                           </button>
@@ -1216,7 +1216,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
             )}
 
             {pagination && pagination.total_pages > 1 && (
-              <div className="flex items-center justify-between border-t border-[#E5E9F0] px-4 py-3 text-xs text-[#687386]">
+              <div className="flex items-center justify-between border-t border-[#E2EAF1] px-4 py-3 text-xs text-[#607487]">
                 <span>
                   Page {pagination.page} of {pagination.total_pages} ({pagination.total} total)
                 </span>
@@ -1225,7 +1225,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="rounded-lg border border-[#E5E9F0] px-3 py-1 font-semibold text-[#202B3C] disabled:opacity-40"
+                    className="rounded-lg border border-[#E2EAF1] px-3 py-1 font-semibold text-[#0B2239] disabled:opacity-40"
                   >
                     Previous
                   </button>
@@ -1233,7 +1233,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                     type="button"
                     disabled={page >= pagination.total_pages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="rounded-lg border border-[#E5E9F0] px-3 py-1 font-semibold text-[#202B3C] disabled:opacity-40"
+                    className="rounded-lg border border-[#E2EAF1] px-3 py-1 font-semibold text-[#0B2239] disabled:opacity-40"
                   >
                     Next
                   </button>
@@ -1470,7 +1470,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   </label>
                   <span
                     className={`text-[11px] font-medium ${
-                      serializedDescription.length > 4800 ? "text-rose-600" : "text-[#687386]"
+                      serializedDescription.length > 4800 ? "text-rose-600" : "text-[#607487]"
                     }`}
                   >
                     {serializedDescription.length} / 5,000 chars total
@@ -1498,7 +1498,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                   <button
                     type="button"
                     onClick={() => setHighlights((prev) => [...prev, ""])}
-                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#123C70] hover:border-[#123C70]"
+                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#1167AA] hover:border-[#1167AA]"
                   >
                     + Add Highlight
                   </button>
@@ -1525,7 +1525,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                             setHighlights((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Remove highlight ${idx + 1}`}
-                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#687386] hover:text-rose-700"
+                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#607487] hover:text-rose-700"
                         >
                           Remove
                         </button>
@@ -1551,7 +1551,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                     onClick={() =>
                       setSpecRows((prev) => [...prev, { label: "", value: "" }])
                     }
-                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#123C70] hover:border-[#123C70]"
+                    className="rounded-full border border-[#c9d8e8] bg-white px-3 py-1 text-[11px] font-semibold text-[#1167AA] hover:border-[#1167AA]"
                   >
                     + Add Specification
                   </button>
@@ -1590,7 +1590,7 @@ export function AdminPanel({ initialTab = "products", onBackToStore, onNotify }:
                             setSpecRows((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Remove specification ${idx + 1}`}
-                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#687386] hover:text-rose-700"
+                          className="rounded-lg border border-[#e3e9f0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#607487] hover:text-rose-700"
                         >
                           Remove
                         </button>

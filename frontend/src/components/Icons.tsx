@@ -156,8 +156,8 @@ export function CategoryStickerIcon({
   className?: string;
 }) {
   const key = category.trim().toLowerCase();
-  const accent = active ? "#FFFFFF" : "#F5B82E";
-  const ink = "#123C70";
+  const accent = active ? "#FFFFFF" : "#FFC629";
+  const ink = "#1167AA";
 
   if (!key) {
     return (

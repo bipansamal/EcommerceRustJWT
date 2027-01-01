@@ -1,4 +1,4 @@
-use sqlx::MySqlPool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
@@ -10,11 +10,11 @@ use crate::{
 };
 
 const TAX_RATE_LIST_SQL: &str =
-    "SELECT id, name, CAST(rate AS CHAR) AS rate_str, is_default, is_active, created_at, updated_at FROM tax_rates ORDER BY is_default DESC, name ASC";
+    "SELECT id, name, CAST(rate AS TEXT) AS rate_str, is_default, is_active, created_at, updated_at FROM tax_rates ORDER BY is_default DESC, name ASC";
 const TAX_RATE_BY_ID_SQL: &str =
-    "SELECT id, name, CAST(rate AS CHAR) AS rate_str, is_default, is_active, created_at, updated_at FROM tax_rates WHERE id = ?";
+    "SELECT id, name, CAST(rate AS TEXT) AS rate_str, is_default, is_active, created_at, updated_at FROM tax_rates WHERE id = $1";
 const TAX_SETTINGS_SELECT: &str =
-    "SELECT id, tax_enabled, default_tax_rate_id, CAST(default_tax_rate AS CHAR) AS default_tax_rate_str, price_includes_tax, updated_at FROM tax_settings WHERE id = 1";
+    "SELECT id, tax_enabled, default_tax_rate_id, CAST(default_tax_rate AS TEXT) AS default_tax_rate_str, price_includes_tax, updated_at FROM tax_settings WHERE id = 1";
 
 pub fn validate_tax_name(raw: &str) -> Result<String, AppError> {
     let trimmed = raw.trim();
@@ -71,7 +71,7 @@ pub fn calculate_line_tax(
     }
 }
 
-pub async fn get_tax_settings(pool: &MySqlPool) -> Result<TaxSettings, AppError> {
+pub async fn get_tax_settings(pool: &PgPool) -> Result<TaxSettings, AppError> {
     let row: TaxSettingsRow = sqlx::query_as(TAX_SETTINGS_SELECT)
         .fetch_one(pool)
         .await
@@ -80,7 +80,7 @@ pub async fn get_tax_settings(pool: &MySqlPool) -> Result<TaxSettings, AppError>
 }
 
 pub async fn update_tax_settings(
-    pool: &MySqlPool,
+    pool: &PgPool,
     request: UpdateTaxSettingsRequest,
 ) -> Result<TaxSettings, AppError> {
     let current = get_tax_settings(pool).await?;
@@ -110,7 +110,7 @@ pub async fn update_tax_settings(
 
     sqlx::query(
         "UPDATE tax_settings
-         SET tax_enabled = ?, default_tax_rate_id = ?, default_tax_rate = ?, price_includes_tax = ?
+         SET tax_enabled = $1, default_tax_rate_id = $2, default_tax_rate = $3::NUMERIC, price_includes_tax = $4
          WHERE id = 1",
     )
     .bind(tax_enabled)
@@ -124,7 +124,7 @@ pub async fn update_tax_settings(
     get_tax_settings(pool).await
 }
 
-pub async fn list_tax_rates(pool: &MySqlPool) -> Result<Vec<TaxRate>, AppError> {
+pub async fn list_tax_rates(pool: &PgPool) -> Result<Vec<TaxRate>, AppError> {
     let rows: Vec<TaxRateRow> = sqlx::query_as(TAX_RATE_LIST_SQL)
         .fetch_all(pool)
         .await
@@ -132,7 +132,7 @@ pub async fn list_tax_rates(pool: &MySqlPool) -> Result<Vec<TaxRate>, AppError> 
     Ok(rows.into_iter().map(TaxRateRow::into_tax_rate).collect())
 }
 
-pub async fn get_tax_rate_by_id(pool: &MySqlPool, id: &str) -> Result<TaxRate, AppError> {
+pub async fn get_tax_rate_by_id(pool: &PgPool, id: &str) -> Result<TaxRate, AppError> {
     let row: TaxRateRow = sqlx::query_as(TAX_RATE_BY_ID_SQL)
         .bind(id)
         .fetch_optional(pool)
@@ -143,7 +143,7 @@ pub async fn get_tax_rate_by_id(pool: &MySqlPool, id: &str) -> Result<TaxRate, A
 }
 
 pub async fn create_tax_rate(
-    pool: &MySqlPool,
+    pool: &PgPool,
     request: CreateTaxRateRequest,
 ) -> Result<TaxRate, AppError> {
     let name = validate_tax_name(&request.name)?;
@@ -163,7 +163,7 @@ pub async fn create_tax_rate(
 
     sqlx::query(
         "INSERT INTO tax_rates (id, name, rate, is_default, is_active)
-         VALUES (?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3::NUMERIC, $4, $5)",
     )
     .bind(&id)
     .bind(&name)
@@ -182,7 +182,7 @@ pub async fn create_tax_rate(
 
     if is_default {
         sqlx::query(
-            "UPDATE tax_settings SET default_tax_rate_id = ?, default_tax_rate = ? WHERE id = 1",
+            "UPDATE tax_settings SET default_tax_rate_id = $1, default_tax_rate = $2::NUMERIC WHERE id = 1",
         )
         .bind(&id)
         .bind(&rate_str)
@@ -197,7 +197,7 @@ pub async fn create_tax_rate(
 }
 
 pub async fn update_tax_rate(
-    pool: &MySqlPool,
+    pool: &PgPool,
     id: &str,
     request: UpdateTaxRateRequest,
 ) -> Result<TaxRate, AppError> {
@@ -225,8 +225,8 @@ pub async fn update_tax_rate(
 
     sqlx::query(
         "UPDATE tax_rates
-         SET name = ?, rate = ?, is_default = ?, is_active = ?
-         WHERE id = ?",
+         SET name = $1, rate = $2::NUMERIC, is_default = $3, is_active = $4
+         WHERE id = $5",
     )
     .bind(&name)
     .bind(&rate_str)
@@ -245,7 +245,7 @@ pub async fn update_tax_rate(
 
     if is_default {
         sqlx::query(
-            "UPDATE tax_settings SET default_tax_rate_id = ?, default_tax_rate = ? WHERE id = 1",
+            "UPDATE tax_settings SET default_tax_rate_id = $1, default_tax_rate = $2::NUMERIC WHERE id = 1",
         )
         .bind(id)
         .bind(&rate_str)
@@ -259,8 +259,8 @@ pub async fn update_tax_rate(
     get_tax_rate_by_id(pool, id).await
 }
 
-pub async fn delete_tax_rate(pool: &MySqlPool, id: &str) -> Result<(), AppError> {
-    let result = sqlx::query("DELETE FROM tax_rates WHERE id = ?")
+pub async fn delete_tax_rate(pool: &PgPool, id: &str) -> Result<(), AppError> {
+    let result = sqlx::query("DELETE FROM tax_rates WHERE id = $1")
         .bind(id)
         .execute(pool)
         .await
@@ -275,7 +275,7 @@ pub async fn delete_tax_rate(pool: &MySqlPool, id: &str) -> Result<(), AppError>
 
 /// Applies tax settings globally to all products in the catalog.
 pub async fn apply_global_tax(
-    pool: &MySqlPool,
+    pool: &PgPool,
     request: ApplyGlobalTaxRequest,
 ) -> Result<u64, AppError> {
     let (tax_rate_id, tax_type, tax_percentage_str) = if let Some(ref rid) = request.tax_rate_id {
@@ -301,11 +301,11 @@ pub async fn apply_global_tax(
 
     let result = sqlx::query(
         "UPDATE products
-         SET tax_enabled = ?,
-             tax_rate_id = ?,
-             tax_type = ?,
-             tax_percentage = ?,
-             price_includes_tax = ?",
+         SET tax_enabled = $1,
+             tax_rate_id = $2,
+             tax_type = $3,
+             tax_percentage = $4::NUMERIC,
+             price_includes_tax = $5",
     )
     .bind(request.tax_enabled)
     .bind(&tax_rate_id)

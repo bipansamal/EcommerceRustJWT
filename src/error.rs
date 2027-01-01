@@ -61,10 +61,7 @@ impl IntoResponse for AppError {
 
 pub fn is_unique_violation(err: &sqlx::Error) -> bool {
     match err {
-        sqlx::Error::Database(db_err) => {
-            db_err.code().as_deref() == Some("23000")
-                && db_err.message().contains("Duplicate entry")
-        }
+        sqlx::Error::Database(db_err) => db_err.code().as_deref() == Some("23505"),
         _ => false,
     }
 }

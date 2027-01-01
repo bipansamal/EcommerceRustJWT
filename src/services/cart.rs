@@ -1,4 +1,4 @@
-use sqlx::MySqlPool;
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
@@ -12,21 +12,21 @@ SELECT
     ci.id,
     ci.product_id,
     p.name AS product_name,
-    CAST(p.price AS CHAR) AS unit_price_str,
+    CAST(p.price AS TEXT) AS unit_price_str,
     p.stock,
     p.image_url,
     p.is_active,
     ci.quantity,
     p.tax_enabled,
     COALESCE(p.tax_type, tr.name) AS tax_type,
-    CAST(COALESCE(p.tax_percentage, tr.rate) AS CHAR) AS tax_percentage_str,
+    CAST(COALESCE(p.tax_percentage, tr.rate) AS TEXT) AS tax_percentage_str,
     p.price_includes_tax,
     ci.created_at,
     ci.updated_at
 FROM cart_items ci
 INNER JOIN products p ON p.id = ci.product_id
 LEFT JOIN tax_rates tr ON tr.id = p.tax_rate_id
-WHERE ci.user_id = ?
+WHERE ci.user_id = $1
 ORDER BY ci.created_at ASC, ci.id ASC";
 
 fn validate_quantity(quantity: i32) -> Result<i32, AppError> {
@@ -69,7 +69,7 @@ fn build_cart_summary(items: Vec<CartItem>) -> CartSummary {
     }
 }
 
-pub async fn get_cart(pool: &MySqlPool, user_id: &str) -> Result<CartSummary, AppError> {
+pub async fn get_cart(pool: &PgPool, user_id: &str) -> Result<CartSummary, AppError> {
     let settings = crate::services::tax::get_tax_settings(pool).await?;
     let rows: Vec<CartItemRow> = sqlx::query_as(CART_SELECT_BY_USER)
         .bind(user_id)
@@ -129,7 +129,7 @@ pub async fn get_cart(pool: &MySqlPool, user_id: &str) -> Result<CartSummary, Ap
 }
 
 pub async fn add_to_cart(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     request: AddToCartRequest,
 ) -> Result<CartSummary, AppError> {
@@ -140,7 +140,7 @@ pub async fn add_to_cart(
     let add_qty = validate_quantity(request.quantity)?;
 
     let product: Option<(i32, bool)> =
-        sqlx::query_as("SELECT stock, is_active FROM products WHERE id = ?")
+        sqlx::query_as("SELECT stock, is_active FROM products WHERE id = $1")
             .bind(product_id)
             .fetch_optional(pool)
             .await
@@ -156,7 +156,7 @@ pub async fn add_to_cart(
     }
 
     let existing: Option<(String, i32)> = sqlx::query_as(
-        "SELECT id, quantity FROM cart_items WHERE user_id = ? AND product_id = ?",
+        "SELECT id, quantity FROM cart_items WHERE user_id = $1 AND product_id = $2",
     )
     .bind(user_id)
     .bind(product_id)
@@ -175,7 +175,7 @@ pub async fn add_to_cart(
                 )));
             }
 
-            sqlx::query("UPDATE cart_items SET quantity = ? WHERE id = ?")
+            sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2")
                 .bind(new_qty)
                 .bind(&cart_item_id)
                 .execute(pool)
@@ -192,7 +192,7 @@ pub async fn add_to_cart(
             let id = Uuid::new_v4().to_string();
             sqlx::query(
                 "INSERT INTO cart_items (id, user_id, product_id, quantity)
-                 VALUES (?, ?, ?, ?)",
+                 VALUES ($1, $2, $3, $4)",
             )
             .bind(&id)
             .bind(user_id)
@@ -208,7 +208,7 @@ pub async fn add_to_cart(
 }
 
 pub async fn update_cart_item(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     product_id: &str,
     request: UpdateCartItemRequest,
@@ -219,7 +219,7 @@ pub async fn update_cart_item(
         "SELECT ci.id, p.stock, p.is_active
          FROM cart_items ci
          INNER JOIN products p ON p.id = ci.product_id
-         WHERE ci.user_id = ? AND ci.product_id = ?",
+         WHERE ci.user_id = $1 AND ci.product_id = $2",
     )
     .bind(user_id)
     .bind(product_id)
@@ -242,7 +242,7 @@ pub async fn update_cart_item(
         )));
     }
 
-    sqlx::query("UPDATE cart_items SET quantity = ? WHERE id = ?")
+    sqlx::query("UPDATE cart_items SET quantity = $1 WHERE id = $2")
         .bind(quantity)
         .bind(&cart_item_id)
         .execute(pool)
@@ -253,11 +253,11 @@ pub async fn update_cart_item(
 }
 
 pub async fn remove_cart_item(
-    pool: &MySqlPool,
+    pool: &PgPool,
     user_id: &str,
     product_id: &str,
 ) -> Result<CartSummary, AppError> {
-    let result = sqlx::query("DELETE FROM cart_items WHERE user_id = ? AND product_id = ?")
+    let result = sqlx::query("DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2")
         .bind(user_id)
         .bind(product_id)
         .execute(pool)
@@ -271,8 +271,8 @@ pub async fn remove_cart_item(
     get_cart(pool, user_id).await
 }
 
-pub async fn clear_cart(pool: &MySqlPool, user_id: &str) -> Result<(), AppError> {
-    sqlx::query("DELETE FROM cart_items WHERE user_id = ?")
+pub async fn clear_cart(pool: &PgPool, user_id: &str) -> Result<(), AppError> {
+    sqlx::query("DELETE FROM cart_items WHERE user_id = $1")
         .bind(user_id)
         .execute(pool)
         .await

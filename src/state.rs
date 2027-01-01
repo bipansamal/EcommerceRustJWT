@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::extract::FromRef;
-use sqlx::MySqlPool;
+use sqlx::PgPool;
 
 use crate::{
     config::AppConfig,
@@ -10,14 +10,14 @@ use crate::{
 
 #[derive(Clone)]
 pub struct AppState {
-    pub pool: MySqlPool,
+    pub pool: PgPool,
     pub config: Arc<AppConfig>,
     pub email_sender: Arc<dyn EmailSender>,
     pub reset_rate_limiter: Arc<RateLimiter>,
 }
 
 impl AppState {
-    pub fn new(pool: MySqlPool, config: AppConfig, email_sender: Arc<dyn EmailSender>) -> Self {
+    pub fn new(pool: PgPool, config: AppConfig, email_sender: Arc<dyn EmailSender>) -> Self {
         let reset_rate_limiter = Arc::new(RateLimiter::new(
             config.password_reset_rate_limit_max,
             config.password_reset_rate_limit_window_secs,
@@ -31,7 +31,7 @@ impl AppState {
     }
 }
 
-impl FromRef<AppState> for MySqlPool {
+impl FromRef<AppState> for PgPool {
     fn from_ref(state: &AppState) -> Self {
         state.pool.clone()
     }

@@ -21,7 +21,7 @@ interface SearchFiltersProps {
 }
 
 const fieldClass =
-  "w-full rounded-lg border border-[#E5E9F0] bg-white px-3 py-2 text-xs text-[#202B3C] transition focus:border-[#123C70] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123C70]/15";
+  "w-full rounded-lg border border-[#E2EAF1] bg-white px-3 py-2 text-xs text-[#0B2239] transition focus:border-[#1167AA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1167AA]/15";
 
 const PRICE_PRESETS = [
   { label: "Under Rs. 5,000", min: "", max: "5000" },
@@ -54,15 +54,15 @@ export function SearchFilters({
     <form
       aria-label="Filter products"
       onSubmit={(e) => e.preventDefault()}
-      className="space-y-5 rounded-xl border border-[#E5E9F0] bg-white p-5"
+      className="space-y-5 rounded-xl border border-[#E2EAF1] bg-white p-5"
     >
-      <div className="flex items-center justify-between border-b border-[#E5E9F0] pb-3">
-        <h3 className="text-sm font-bold text-[#202B3C]">Filters</h3>
+      <div className="flex items-center justify-between border-b border-[#E2EAF1] pb-3">
+        <h3 className="text-sm font-bold text-[#0B2239]">Filters</h3>
         {hasActiveFilters && onResetFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-xs font-semibold text-[#123C70] hover:underline"
+            className="text-xs font-semibold text-[#1167AA] hover:underline"
           >
             Reset
           </button>
@@ -73,7 +73,7 @@ export function SearchFilters({
       <div className="space-y-2">
         <label
           htmlFor={cid("category")}
-          className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[#607487]"
         >
           Category
         </label>
@@ -94,10 +94,10 @@ export function SearchFilters({
 
       {/* Brand (rendered only when real brands exist in catalog) */}
       {brands.length > 0 && onBrandChange && (
-        <div className="space-y-2 border-t border-[#F5F7FA] pt-4">
+        <div className="space-y-2 border-t border-[#F4F7FA] pt-4">
           <label
             htmlFor={cid("brand")}
-            className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
+            className="block text-[11px] font-semibold uppercase tracking-wide text-[#607487]"
           >
             Brand
           </label>
@@ -118,8 +118,8 @@ export function SearchFilters({
       )}
 
       {/* Price Range */}
-      <div className="space-y-3 border-t border-[#F5F7FA] pt-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#687386]">
+      <div className="space-y-3 border-t border-[#F4F7FA] pt-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#607487]">
           Price Range (Rs.)
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -168,14 +168,14 @@ export function SearchFilters({
                   }}
                   className={`flex w-full items-center gap-2 rounded-md py-1 text-left text-xs transition ${
                     active
-                      ? "font-semibold text-[#123C70]"
-                      : "text-[#687386] hover:text-[#202B3C]"
+                      ? "font-semibold text-[#1167AA]"
+                      : "text-[#607487] hover:text-[#0B2239]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-[#123C70]" : "bg-[#E5E9F0]"
+                      active ? "bg-[#1167AA]" : "bg-[#E2EAF1]"
                     }`}
                   />
                   {preset.label}
@@ -187,26 +187,26 @@ export function SearchFilters({
       </div>
 
       {/* Availability */}
-      <div className="border-t border-[#F5F7FA] pt-4">
-        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#687386]">
+      <div className="border-t border-[#F4F7FA] pt-4">
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#607487]">
           Availability
         </p>
-        <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#202B3C]">
+        <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#0B2239]">
           <input
             type="checkbox"
             checked={inStockOnly}
             onChange={(e) => onInStockChange(e.target.checked)}
-            className="h-4 w-4 rounded border-[#E5E9F0] accent-[#123C70]"
+            className="h-4 w-4 rounded border-[#E2EAF1] accent-[#1167AA]"
           />
           <span>In stock only</span>
         </label>
       </div>
 
       {/* Sort By */}
-      <div className="space-y-2 border-t border-[#F5F7FA] pt-4">
+      <div className="space-y-2 border-t border-[#F4F7FA] pt-4">
         <label
           htmlFor={cid("sort")}
-          className="block text-[11px] font-semibold uppercase tracking-wide text-[#687386]"
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[#607487]"
         >
           Sort by
         </label>
