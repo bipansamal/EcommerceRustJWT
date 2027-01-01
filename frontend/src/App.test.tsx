@@ -905,7 +905,9 @@ describe("App", () => {
     await user.click(within(cart).getByRole("button", { name: /^apply$/i }));
     expect(await within(cart).findByText(/promo applied: -rs\. 1,500/i)).toBeInTheDocument();
 
-    expect(within(cart).getByText(/^cash on delivery \(cod\)$/i)).toBeInTheDocument();
+    expect(within(cart).getByRole("radio", { name: /cash on delivery/i })).toBeInTheDocument();
+    expect(within(cart).getByRole("radio", { name: /esewa digital wallet/i })).toBeInTheDocument();
+    expect(within(cart).queryByRole("radio", { name: /khalti/i })).not.toBeInTheDocument();
     await user.click(within(cart).getByRole("button", { name: /proceed to pay/i }));
 
     expect(await within(cart).findByText(/order confirmed/i)).toBeInTheDocument();

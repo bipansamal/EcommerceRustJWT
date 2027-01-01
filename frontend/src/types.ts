@@ -75,7 +75,12 @@ export interface OrderStatusHistoryEntry {
   createdAt: string;
 }
 
-export type PaymentMethod = "Cash on Delivery" | "COD";
+export type PaymentMethod =
+  | "Cash on Delivery"
+  | "Cash on Delivery (COD)"
+  | "COD"
+  | "eSewa"
+  | "Khalti";
 
 export type DeliveryAddressLabel = "HOME" | "OFFICE";
 

@@ -8,7 +8,24 @@ import {
   fetchLocationCitiesApi,
   fetchLocationRegionsApi,
 } from "./checkout";
+import { normalizeOrder } from "./orders";
 import { clearTokens, setTokens } from "./tokens";
+
+describe("order payment method labels, including legacy payments", () => {
+  it.each([
+    ["COD", "Cash on Delivery"],
+    ["ESEWA", "eSewa"],
+    ["KHALTI", "Khalti"],
+    [" khalti ", "Khalti"],
+  ])("normalizes %s for the receipt", (paymentMethod, expectedLabel) => {
+    const order = normalizeOrder({
+      id: "order-payment-method",
+      payment_method: paymentMethod,
+    });
+
+    expect(order.paymentMethod).toBe(expectedLabel);
+  });
+});
 
 describe("checkout & location API client", () => {
   beforeEach(() => {

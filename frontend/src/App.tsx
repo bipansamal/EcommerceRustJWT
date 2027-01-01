@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCategories, fetchProducts } from "./api/products";
+import { verifyEsewaPaymentApi } from "./api/checkout";
 import { AdminPanel, type AdminTab } from "./components/AdminPanel";
 import { AuthModal } from "./components/AuthModal";
 import { CartDrawer } from "./components/CartDrawer";
@@ -78,6 +79,44 @@ export default function App() {
   useEffect(() => {
     void hydrateSession();
   }, [hydrateSession]);
+
+  const esewaHandledRef = useRef(false);
+  useEffect(() => {
+    if (isHydrating || esewaHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const esewaStatus = params.get("esewa_status");
+    const esewaData = params.get("data");
+    if (!esewaStatus) return;
+
+    esewaHandledRef.current = true;
+    params.delete("esewa_status");
+    params.delete("data");
+    const nextSearch = params.toString();
+    const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", cleanUrl);
+
+    if (esewaStatus === "failure") {
+      setToast("eSewa payment was cancelled or failed. Your order is still pending.");
+      return;
+    }
+
+    if (esewaStatus === "success" && esewaData) {
+      if (!currentUser) {
+        setToast("Please sign in to verify your eSewa payment.");
+        return;
+      }
+      void verifyEsewaPaymentApi(esewaData)
+        .then((res) => {
+          setToast(`eSewa payment verified for order ${res.order_id.slice(0, 8)} (${res.order_status}).`);
+          void queryClient.invalidateQueries({ queryKey: ["orders"] });
+          setOrdersOpen(true);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : "Failed to verify eSewa payment.";
+          setToast(msg);
+        });
+    }
+  }, [isHydrating, currentUser, queryClient]);
 
   useEffect(() => {
     if (cartError) {

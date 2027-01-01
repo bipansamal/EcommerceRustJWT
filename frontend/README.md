@@ -18,7 +18,7 @@ React + TypeScript storefront and role-based Admin Panel for **UrbanMarket** (pr
 - **Authentication, Cart & Distance Checkout**:
   - JWT access-token + refresh-token rotation (`/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/profile`, `/auth/logout`).
   - Guests can browse, customize cart name, and add items locally; guest items sync automatically to `/cart/items` upon signing in.
-  - Interactive Leaflet map & locality presets (`Kathmandu Valley` and `All Nepal`) calculating distance-based delivery fees from the Kathmandu hub, payment options (`Cash on Delivery`, `eSewa`, `Khalti`, `Fonepay QR`), promo code validation, and printable order receipts.
+  - Interactive Leaflet map & locality presets (`Kathmandu Valley` and `All Nepal`) calculating distance-based delivery fees from the Kathmandu hub, payment options (`Cash on Delivery`, `eSewa`), promo code validation, and printable order receipts.
   - **Purchase History** synced with `GET /orders`, order timeline inspection (`GET /orders/{id}`), order cancellation (`POST /orders/{id}/cancel`), and one-click reorder.
 - **Admin Panel (`#admin`, requires `role === "admin"`)**:
   - Dashboard KPIs, product CRUD with MySQL image upload (`multipart/form-data`) or image URL, inline stock updates, bulk CSV product import, media library manager, Hero banner editor, promo code manager, and full **Order Management** (`/admin/orders` status workflow and item quantity edits).

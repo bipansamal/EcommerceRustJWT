@@ -3,10 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type CheckoutSummary,
   type InvoiceContact,
+  type PaymentMethodCode,
   applyPromoApi,
   fetchCheckoutSummaryApi,
   fetchInvoiceContactApi,
+  initiateEsewaPaymentApi,
   isEndpointUnavailableError,
+  submitEsewaForm,
   updateInvoiceContactApi,
 } from "../api/checkout";
 import { fetchPublicTaxSettingsApi } from "../api/tax";
@@ -88,6 +91,7 @@ export function CartDrawer({
   const [savingContact, setSavingContact] = useState(false);
 
   const [checkoutSummary, setCheckoutSummary] = useState<CheckoutSummary | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodCode>("COD");
 
   const isSignedIn = Boolean(currentUser && (getAccessToken() || getRefreshToken()));
 
@@ -325,8 +329,11 @@ export function CartDrawer({
       const shippingAddress = `${recipientPrefix}${deliveryLocation.label} (${deliveryLocation.distanceKm} km from hub)${
         cleanPhone ? `, Tel: ${cleanPhone}` : ""
       }`;
+      const paymentLabel =
+        paymentMethod === "ESEWA" ? "eSewa" : "Cash on Delivery (COD)";
+
       const noteParts = [
-        "Payment: Cash on Delivery (COD)",
+        `Payment: ${paymentLabel}`,
         `Delivery fee: ${formatPrice(shippingCost)}`,
         appliedPromo ? `Promo ${appliedPromo.code}: -${formatPrice(discountAmount)}` : null,
         deliveryNote.trim() || null,
@@ -338,7 +345,7 @@ export function CartDrawer({
           backendOrder = await checkoutOrder({
             address_id: deliveryLocation.addressId,
             promo_code: appliedPromo?.code,
-            payment_method: "COD",
+            payment_method: paymentMethod,
             notes: deliveryNote.trim() || undefined,
           });
         } catch (checkoutErr) {
@@ -358,6 +365,24 @@ export function CartDrawer({
         });
       }
 
+      if (paymentMethod === "ESEWA") {
+        const origin = window.location.origin;
+        const esewaInit = await initiateEsewaPaymentApi({
+          order_id: backendOrder.id,
+          success_url: `${origin}/?esewa_status=success`,
+          failure_url: `${origin}/?esewa_status=failure`,
+        });
+        setStockError(null);
+        submitEsewaForm(esewaInit.payment_url, esewaInit.form_fields);
+        window.setTimeout(() => {
+          setPlacingOrder(false);
+          setStockError(
+            "Redirecting to eSewa is taking longer than expected. eSewa's sandbox server (rc-epay.esewa.com.np) may be unreachable right now. Your order has been saved as pending.",
+          );
+        }, 6000);
+        return;
+      }
+
       const hydratedOrder: PurchaseOrder = {
         ...backendOrder,
         cartName,
@@ -371,7 +396,7 @@ export function CartDrawer({
         deliveryLocation,
         contactPhone: cleanPhone || invoiceContact?.phone || undefined,
         deliveryNote: deliveryNote.trim() || undefined,
-        paymentMethod: "Cash on Delivery",
+        paymentMethod: paymentLabel,
         userEmail: backendOrder.userEmail || currentUser.email,
       };
 
@@ -908,14 +933,56 @@ export function CartDrawer({
                   </div>
                 </div>
 
-                {/* Payment Method (COD only per backend spec) */}
+                {/* Payment Method */}
                 <div className="border-t border-[#E5E9F0] pt-3">
-                  <p className="mb-1.5 text-[11px] font-semibold text-[#202B3C]">Payment Method</p>
-                  <div className="flex items-center justify-between rounded-md border border-[#123C70] bg-[#EEF5FC] px-3 py-2 text-xs font-semibold text-[#123C70]">
-                    <span>Cash on Delivery (COD)</span>
-                    <span className="rounded bg-[#123C70] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      COD
-                    </span>
+                  <p className="mb-2 text-[11px] font-semibold text-[#202B3C]">Payment Method</p>
+                  <div className="space-y-2" role="radiogroup" aria-label="Payment method">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={paymentMethod === "COD"}
+                      onClick={() => setPaymentMethod("COD")}
+                      className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold transition ${
+                        paymentMethod === "COD"
+                          ? "border-[#123C70] bg-[#EEF5FC] text-[#123C70]"
+                          : "border-[#E5E9F0] bg-white text-[#475569] hover:border-[#94A3B8]"
+                      }`}
+                    >
+                      <span>Cash on Delivery (COD)</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === "COD"
+                            ? "bg-[#123C70] text-white"
+                            : "bg-[#F1F5F9] text-[#475569]"
+                        }`}
+                      >
+                        COD
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={paymentMethod === "ESEWA"}
+                      onClick={() => setPaymentMethod("ESEWA")}
+                      className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-xs font-semibold transition ${
+                        paymentMethod === "ESEWA"
+                          ? "border-[#60BB46] bg-[#F2FBEF] text-[#2F7D1A]"
+                          : "border-[#E5E9F0] bg-white text-[#475569] hover:border-[#60BB46]"
+                      }`}
+                    >
+                      <span>eSewa Digital Wallet</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === "ESEWA"
+                            ? "bg-[#60BB46] text-white"
+                            : "bg-[#F1F5F9] text-[#475569]"
+                        }`}
+                      >
+                        eSewa
+                      </span>
+                    </button>
+
                   </div>
                 </div>
 
@@ -944,9 +1011,15 @@ export function CartDrawer({
                   >
                     <span>
                       {placingOrder
-                        ? "Placing COD Order..."
+                        ? paymentMethod === "ESEWA"
+                          ? "Redirecting to eSewa..."
+                          : "Placing Order..."
                         : currentUser
-                          ? `Proceed to Pay · COD (${formatPrice(payableTotal)})`
+                          ? `Proceed to Pay · ${
+                              paymentMethod === "ESEWA"
+                                ? "eSewa"
+                                : "COD"
+                            } (${formatPrice(payableTotal)})`
                           : `Sign in to buy (${formatPrice(payableTotal)})`}
                     </span>
                   </button>

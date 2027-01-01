@@ -73,11 +73,33 @@ export interface CheckoutSummary {
   promoMessage?: string;
 }
 
+export type PaymentMethodCode = "COD" | "ESEWA";
+
 export interface CheckoutOrderInput {
   address_id: string;
   promo_code?: string;
-  payment_method?: "COD";
+  payment_method?: PaymentMethodCode;
   notes?: string;
+}
+
+export interface EsewaFormFields {
+  amount: string;
+  tax_amount: string;
+  total_amount: string;
+  transaction_uuid: string;
+  product_code: string;
+  product_service_charge: string;
+  product_delivery_charge: string;
+  success_url: string;
+  failure_url: string;
+  signed_field_names: string;
+  signature: string;
+}
+
+export interface EsewaInitiateResponse {
+  payment_url: string;
+  status_url: string;
+  form_fields: EsewaFormFields;
 }
 
 function unwrapData<T>(payload: unknown): T {
@@ -362,4 +384,61 @@ export async function checkoutOrderApi(
   return normalizeOrder(
     unwrapData<Parameters<typeof normalizeOrder>[0]>(payload),
   );
+}
+
+export async function initiateEsewaPaymentApi(input: {
+  order_id: string;
+  success_url?: string;
+  failure_url?: string;
+}): Promise<EsewaInitiateResponse> {
+  const payload = await apiFetch<EsewaInitiateResponse & { success?: boolean }>(
+    "/api/payments/esewa/initiate",
+    {
+      method: "POST",
+      auth: true,
+      body: JSON.stringify(input),
+    },
+  );
+  return {
+    payment_url: payload.payment_url,
+    status_url: payload.status_url,
+    form_fields: payload.form_fields,
+  };
+}
+
+export interface EsewaVerifyResponse {
+  success: boolean;
+  message: string;
+  order_id: string;
+  order_status: string;
+  transaction_code: string;
+  status: string;
+  total_amount: string;
+}
+
+export async function verifyEsewaPaymentApi(
+  data: string,
+): Promise<EsewaVerifyResponse> {
+  return apiFetch<EsewaVerifyResponse>("/api/payments/esewa/verify", {
+    method: "POST",
+    auth: true,
+    body: JSON.stringify({ data }),
+  });
+}
+
+export function submitEsewaForm(paymentUrl: string, formFields: EsewaFormFields): void {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = paymentUrl;
+
+  for (const [key, value] of Object.entries(formFields)) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = key;
+    input.value = String(value);
+    form.appendChild(input);
+  }
+
+  document.body.appendChild(form);
+  form.submit();
 }

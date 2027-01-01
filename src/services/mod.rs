@@ -2,6 +2,7 @@ pub mod auth;
 pub mod cart;
 pub mod checkout;
 pub mod email;
+pub mod esewa;
 pub mod order;
 pub mod product;
 pub mod rate_limit;

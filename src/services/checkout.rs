@@ -82,8 +82,9 @@ fn validate_payment_method(raw: Option<&str>) -> Result<String, AppError> {
         None => Ok("COD".to_string()),
         Some(s) => match s.to_ascii_uppercase().as_str() {
             "COD" | "CASH_ON_DELIVERY" | "CASH ON DELIVERY" => Ok("COD".to_string()),
+            "ESEWA" | "E-SEWA" | "E_SEWA" | "E SEWA" => Ok("ESEWA".to_string()),
             _ => Err(AppError::BadRequest(
-                "Only Cash on Delivery (COD) is currently supported".to_string(),
+                "Supported payment methods are: COD (Cash on Delivery) and ESEWA (eSewa)".to_string(),
             )),
         },
     }
@@ -793,5 +794,13 @@ mod tests {
         assert!(validate_phone("9841234567").is_ok());
         assert!(validate_phone("+977-9841234567").is_ok());
         assert!(validate_phone("123").is_err());
+    }
+
+    #[test]
+    fn allows_only_cod_and_esewa_payment_methods() {
+        assert_eq!(validate_payment_method(None).unwrap(), "COD");
+        assert_eq!(validate_payment_method(Some("COD")).unwrap(), "COD");
+        assert_eq!(validate_payment_method(Some("ESEWA")).unwrap(), "ESEWA");
+        assert!(validate_payment_method(Some("KHALTI")).is_err());
     }
 }

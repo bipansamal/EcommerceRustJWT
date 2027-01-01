@@ -19,6 +19,10 @@ pub struct AppConfig {
     pub smtp_password: String,
     pub smtp_from_email: String,
     pub smtp_from_name: String,
+    pub esewa_product_code: String,
+    pub esewa_secret_key: String,
+    pub esewa_payment_url: String,
+    pub esewa_status_url: String,
     pub allowed_origins: Vec<HeaderValue>,
     pub port: u16,
 }
@@ -119,6 +123,26 @@ impl AppConfig {
             .trim()
             .to_string();
 
+        let esewa_product_code = env::var("ESEWA_PRODUCT_CODE")
+            .unwrap_or_else(|_| "EPAYTEST".to_string())
+            .trim()
+            .to_string();
+
+        let esewa_secret_key = env::var("ESEWA_SECRET_KEY")
+            .unwrap_or_else(|_| "8gBm/:&EnhH.1/q".to_string());
+
+        let esewa_payment_url = env::var("ESEWA_PAYMENT_URL")
+            .unwrap_or_else(|_| "https://rc-epay.esewa.com.np/api/epay/main/v2/form".to_string())
+            .trim()
+            .to_string();
+
+        let esewa_status_url = env::var("ESEWA_STATUS_URL")
+            .unwrap_or_else(|_| {
+                "https://rc-epay.esewa.com.np/api/epay/transaction/status/".to_string()
+            })
+            .trim()
+            .to_string();
+
         let origins_raw = env::var("ALLOWED_ORIGINS")
             .unwrap_or_else(|_| "http://localhost:5173,http://127.0.0.1:5173".to_string());
 
@@ -158,6 +182,10 @@ impl AppConfig {
             smtp_password,
             smtp_from_email,
             smtp_from_name,
+            esewa_product_code,
+            esewa_secret_key,
+            esewa_payment_url,
+            esewa_status_url,
             allowed_origins,
             port,
         })

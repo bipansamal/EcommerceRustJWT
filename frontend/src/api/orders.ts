@@ -1,4 +1,10 @@
-import type { CartItem, OrderStatus, OrderStatusHistoryEntry, PurchaseOrder } from "../types";
+import type {
+  CartItem,
+  OrderStatus,
+  OrderStatusHistoryEntry,
+  PaymentMethod,
+  PurchaseOrder,
+} from "../types";
 import type { PaginationMeta } from "./admin";
 import { apiFetch } from "./client";
 import { resolveImageUrl } from "./products";
@@ -215,10 +221,18 @@ export function normalizeOrder(raw: RawOrder): PurchaseOrder {
       ? [...statusHistory].reverse().find((h) => h.status === "cancelled" && h.note)?.note ??
         undefined
       : undefined;
-  const normalizedPaymentMethod =
-    raw.payment_method && raw.payment_method.toUpperCase() === "COD"
-      ? "Cash on Delivery"
-      : undefined;
+  const normalizedPaymentMethod: PaymentMethod | undefined = (() => {
+    switch (raw.payment_method?.trim().toUpperCase()) {
+      case "COD":
+        return "Cash on Delivery";
+      case "ESEWA":
+        return "eSewa";
+      case "KHALTI":
+        return "Khalti";
+      default:
+        return undefined;
+    }
+  })();
 
   return {
     id: String(raw.id),

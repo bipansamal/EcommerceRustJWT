@@ -164,6 +164,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/api/orders/checkout",
             post(routes::checkout::checkout_order),
         )
+        // eSewa v2 payment routes
+        .route(
+            "/api/payments/esewa/initiate",
+            post(routes::esewa::initiate),
+        )
+        .route("/api/payments/esewa/verify", post(routes::esewa::verify))
+        .route("/api/payments/esewa/mock", post(routes::esewa::mock_page))
         // Admin tax management routes
         .route(
             "/admin/tax/settings",
