@@ -439,12 +439,12 @@ async fn materialize_event(
     row: &OutboxRow,
     encryption_key: &str,
 ) -> Result<OutboundEmail, String> {
-    let reference_id = row
-        .reference_id
-        .as_deref()
-        .ok_or_else(|| "Email outbox event is missing its reference".to_string())?;
     match row.event_type.as_deref() {
         Some("order_confirmation") => {
+            let reference_id = row
+                .reference_id
+                .as_deref()
+                .ok_or_else(|| "Email outbox event is missing its reference".to_string())?;
             let detail = order::get_order_detail(pool, reference_id, None)
                 .await
                 .map_err(|error| format!("Could not load order for email: {error:?}"))?;
@@ -454,6 +454,10 @@ async fn materialize_event(
             Ok(build_order_confirmation_email(&user.email, &user.name, &detail).into())
         }
         Some("welcome") => {
+            let reference_id = row
+                .reference_id
+                .as_deref()
+                .ok_or_else(|| "Email outbox event is missing its reference".to_string())?;
             let user = auth::get_user_profile(pool, reference_id)
                 .await
                 .map_err(|error| format!("Could not load new customer for email: {error:?}"))?;
@@ -805,6 +809,10 @@ mod tests {
                 total_amount: 17504.94,
                 payment_method: "ESEWA".to_string(),
                 shipping_address: "Kathmandu".to_string(),
+                shipping_address_snapshot: None,
+                invoice_contact_snapshot: None,
+                customer_name: None,
+                customer_email: None,
                 notes: None,
                 created_at,
                 updated_at: created_at,

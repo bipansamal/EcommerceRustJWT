@@ -433,15 +433,27 @@ pub fn parse_update_product_form(
         Some(raw) if !raw.trim().is_empty() => Some(parse_bool_field("tax_enabled", raw)?),
         _ => None,
     };
+    let tax_rate_id = match fields.get("tax_rate_id") {
+        Some(raw) if raw.trim().is_empty() || raw.trim().eq_ignore_ascii_case("null") => Some(None),
+        Some(raw) => Some(Some(raw.clone())),
+        None => None,
+    };
+    let tax_type = match fields.get("tax_type") {
+        Some(raw) if raw.trim().is_empty() || raw.trim().eq_ignore_ascii_case("null") => Some(None),
+        Some(raw) => Some(Some(raw.clone())),
+        None => None,
+    };
     let tax_percentage = match fields.get("tax_percentage") {
-        Some(raw) if !raw.trim().is_empty() => Some(raw.trim().parse::<f64>().map_err(|_| {
+        Some(raw) if raw.trim().is_empty() || raw.trim().eq_ignore_ascii_case("null") => Some(None),
+        Some(raw) => Some(Some(raw.trim().parse::<f64>().map_err(|_| {
             AppError::BadRequest("Field 'tax_percentage' must be a valid number".to_string())
-        })?),
-        _ => None,
+        })?)),
+        None => None,
     };
     let price_includes_tax = match fields.get("price_includes_tax") {
-        Some(raw) if !raw.trim().is_empty() => Some(parse_bool_field("price_includes_tax", raw)?),
-        _ => None,
+        Some(raw) if raw.trim().is_empty() || raw.trim().eq_ignore_ascii_case("null") => Some(None),
+        Some(raw) => Some(Some(parse_bool_field("price_includes_tax", raw)?)),
+        None => None,
     };
 
     Ok(UpdateProductRequest {
@@ -454,8 +466,8 @@ pub fn parse_update_product_form(
         sku: fields.get("sku").cloned(),
         is_active,
         tax_enabled,
-        tax_rate_id: fields.get("tax_rate_id").cloned(),
-        tax_type: fields.get("tax_type").cloned(),
+        tax_rate_id,
+        tax_type,
         tax_percentage,
         price_includes_tax,
     })
@@ -666,18 +678,24 @@ pub async fn update_product_with_image(
     let is_active = request.is_active.unwrap_or(existing.is_active);
     let tax_enabled = request.tax_enabled.unwrap_or(existing.tax_enabled);
     let tax_rate_id = match request.tax_rate_id {
-        Some(v) => validate_optional_text(Some(v), "Tax rate ID", 36)?,
+        Some(Some(v)) => validate_optional_text(Some(v), "Tax rate ID", 36)?,
+        Some(None) => None,
         None => existing.tax_rate_id,
     };
     let tax_type = match request.tax_type {
-        Some(v) => validate_optional_text(Some(v), "Tax type", 100)?,
+        Some(Some(v)) => validate_optional_text(Some(v), "Tax type", 100)?,
+        Some(None) => None,
         None => existing.tax_type,
     };
     let tax_percentage = match request.tax_percentage {
-        Some(p) => Some(crate::services::tax::validate_tax_rate(p)?),
+        Some(Some(p)) => Some(crate::services::tax::validate_tax_rate(p)?),
+        Some(None) => None,
         None => existing.tax_percentage.map(|p| format!("{p:.2}")),
     };
-    let price_includes_tax = request.price_includes_tax.or(existing.price_includes_tax);
+    let price_includes_tax = match request.price_includes_tax {
+        Some(v) => v,
+        None => existing.price_includes_tax,
+    };
 
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
 

@@ -8,6 +8,7 @@ pub struct User {
     pub name: String,
     pub email: String,
     pub role: String,
+    pub email_verified: bool,
 
     #[serde(skip_serializing)]
     pub password_hash: String,

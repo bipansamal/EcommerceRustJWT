@@ -7,11 +7,12 @@ use crate::{
     middleware::auth::AuthUser,
     schemas::auth::{
         ForgotPasswordRequest, LoginRequest, LogoutRequest, RefreshTokenRequest, RegisterRequest,
-        ResetPasswordRequest,
+        ResendOtpRequest, ResetPasswordRequest, VerifyEmailRequest,
     },
     services::auth::{
         get_user_profile, login_user, logout_user, refresh_access_token, register_user,
-        request_password_reset, reset_password as reset_user_password,
+        request_password_reset, resend_verification_otp, reset_password as reset_user_password,
+        verify_email_otp,
     },
     state::AppState,
 };
@@ -33,7 +34,7 @@ pub async fn register(
         StatusCode::CREATED,
         Json(json!({
             "success": true,
-            "message": "User registered successfully",
+            "message": "Registration successful. Please verify your email using the OTP sent to your inbox.",
             "user": user,
         })),
     ))
@@ -182,5 +183,48 @@ pub async fn reset_password(
     Ok(Json(json!({
         "success": true,
         "message": "Password has been reset successfully. Please log in with your new password.",
+    })))
+}
+
+pub async fn verify_email(
+    State(state): State<AppState>,
+    AppJson(request): AppJson<VerifyEmailRequest>,
+) -> Result<Json<Value>, AppError> {
+    verify_email_otp(&state.pool, request).await?;
+
+    Ok(Json(json!({
+        "success": true,
+        "message": "Email verified successfully. You can now log in.",
+    })))
+}
+
+pub async fn verify_email_link(
+    State(state): State<AppState>,
+    axum::extract::Query(request): axum::extract::Query<VerifyEmailRequest>,
+) -> axum::response::Html<String> {
+    match verify_email_otp(&state.pool, request).await {
+        Ok(()) => axum::response::Html(
+            "<html><body style='font-family:sans-serif;text-align:center;padding:60px;'><h2>Email Verified!</h2><p>Your email has been verified successfully. You can now log in to your account.</p></body></html>".to_string(),
+        ),
+        Err(_) => axum::response::Html(
+            "<html><body style='font-family:sans-serif;text-align:center;padding:60px;'><h2>Verification Failed</h2><p>Invalid or expired verification link.</p></body></html>".to_string(),
+        ),
+    }
+}
+
+pub async fn resend_otp(
+    State(state): State<AppState>,
+    AppJson(request): AppJson<ResendOtpRequest>,
+) -> Result<Json<Value>, AppError> {
+    resend_verification_otp(
+        &state.pool,
+        &state.config.email_outbox_encryption_key,
+        request,
+    )
+    .await?;
+
+    Ok(Json(json!({
+        "success": true,
+        "message": "If an unverified account with that email exists, a new verification code has been sent.",
     })))
 }

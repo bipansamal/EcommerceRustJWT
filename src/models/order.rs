@@ -15,6 +15,10 @@ pub struct OrderRow {
     pub total_amount_str: String,
     pub payment_method: String,
     pub shipping_address: String,
+    pub shipping_address_snapshot_str: Option<String>,
+    pub invoice_contact_snapshot_str: Option<String>,
+    pub customer_name: Option<String>,
+    pub customer_email: Option<String>,
     pub notes: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -33,6 +37,10 @@ pub struct Order {
     pub total_amount: f64,
     pub payment_method: String,
     pub shipping_address: String,
+    pub shipping_address_snapshot: Option<serde_json::Value>,
+    pub invoice_contact_snapshot: Option<serde_json::Value>,
+    pub customer_name: Option<String>,
+    pub customer_email: Option<String>,
     pub notes: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -52,6 +60,14 @@ impl OrderRow {
             total_amount: self.total_amount_str.parse::<f64>().unwrap_or(0.0),
             payment_method: self.payment_method,
             shipping_address: self.shipping_address,
+            shipping_address_snapshot: self
+                .shipping_address_snapshot_str
+                .and_then(|s| serde_json::from_str(&s).ok()),
+            invoice_contact_snapshot: self
+                .invoice_contact_snapshot_str
+                .and_then(|s| serde_json::from_str(&s).ok()),
+            customer_name: self.customer_name,
+            customer_email: self.customer_email,
             notes: self.notes,
             created_at: self.created_at,
             updated_at: self.updated_at,

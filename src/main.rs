@@ -79,6 +79,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         // Auth routes
         .route("/auth/register", post(routes::auth::register))
+        .route(
+            "/auth/verify-email",
+            get(routes::auth::verify_email_link).post(routes::auth::verify_email),
+        )
+        .route("/auth/resend-otp", post(routes::auth::resend_otp))
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh))
         .route("/auth/logout", post(routes::auth::logout))

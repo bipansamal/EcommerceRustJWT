@@ -520,6 +520,113 @@ pub async fn initialize_schema(pool: &MySqlPool) -> Result<(), sqlx::Error> {
         }
     }
 
+    // Backfill historical order items and orders that predate tax/subtotal columns (BUG-052)
+    sqlx::query(
+        "UPDATE order_items
+         SET subtotal = line_total
+         WHERE subtotal = 0 AND line_total > 0",
+    )
+    .execute(pool)
+    .await?;
+
+    sqlx::query(
+        "UPDATE orders o
+         LEFT JOIN (
+             SELECT order_id, COALESCE(SUM(subtotal), 0) AS items_subtotal
+             FROM order_items
+             GROUP BY order_id
+         ) oi ON oi.order_id = o.id
+         SET o.subtotal_amount = CASE
+             WHEN COALESCE(oi.items_subtotal, 0) > 0 THEN oi.items_subtotal
+             ELSE o.total_amount
+         END
+         WHERE o.subtotal_amount = 0 AND o.total_amount > 0",
+    )
+    .execute(pool)
+    .await?;
+
+    // Ensure Gandaki Province / Pokhara exists for delivery (BUG-040 / BUG-044)
+    let gandaki_id: String = match sqlx::query_as::<_, (String,)>(
+        "SELECT id FROM regions WHERE name = 'Gandaki Province' LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await?
+    {
+        Some((id,)) => id,
+        None => {
+            let id = uuid::Uuid::new_v4().to_string();
+            sqlx::query("INSERT INTO regions (id, name) VALUES (?, 'Gandaki Province')")
+                .bind(&id)
+                .execute(pool)
+                .await?;
+            id
+        }
+    };
+
+    let pokhara_id: String = match sqlx::query_as::<_, (String,)>(
+        "SELECT id FROM cities WHERE region_id = ? AND name = 'Pokhara' LIMIT 1",
+    )
+    .bind(&gandaki_id)
+    .fetch_optional(pool)
+    .await?
+    {
+        Some((id,)) => id,
+        None => {
+            let id = uuid::Uuid::new_v4().to_string();
+            sqlx::query("INSERT INTO cities (id, region_id, name) VALUES (?, ?, 'Pokhara')")
+                .bind(&id)
+                .bind(&gandaki_id)
+                .execute(pool)
+                .await?;
+            id
+        }
+    };
+
+    for (area_name, fee) in [
+        ("Lakeside", 150.00_f64),
+        ("Mahendrapul", 150.00_f64),
+        ("Chipledhunga", 150.00_f64),
+        ("New Road", 150.00_f64),
+        ("Birauta", 150.00_f64),
+    ] {
+        sqlx::query(
+            "INSERT IGNORE INTO areas (id, city_id, name, delivery_fee)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(uuid::Uuid::new_v4().to_string())
+        .bind(&pokhara_id)
+        .bind(area_name)
+        .bind(fee)
+        .execute(pool)
+        .await?;
+    }
+
+    add_column_if_missing(pool, "users", "email_verified", "BOOLEAN NOT NULL DEFAULT FALSE")
+        .await?;
+
+    sqlx::query(
+        "CREATE TABLE IF NOT EXISTS email_verification_otps (
+            id CHAR(36) NOT NULL,
+            user_id CHAR(36) NOT NULL,
+            otp_hash CHAR(64) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_email_otp_user (user_id),
+            KEY idx_email_otp_expires (expires_at),
+            CONSTRAINT fk_email_otp_user
+                FOREIGN KEY (user_id)
+                REFERENCES users (id)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB
+        DEFAULT CHARSET=utf8mb4
+        COLLATE=utf8mb4_0900_ai_ci",
+    )
+    .execute(pool)
+    .await?;
+
     tracing::info!("Database schema initialized");
 
     Ok(())

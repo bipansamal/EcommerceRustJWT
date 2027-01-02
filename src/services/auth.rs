@@ -6,6 +6,7 @@ use argon2::{
 };
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
+use ring::rand::{SecureRandom, SystemRandom};
 use sha2::{Digest, Sha256};
 use sqlx::MySqlPool;
 use uuid::Uuid;
@@ -17,19 +18,62 @@ use crate::{
     models::user::{User, UserProfile, UserSummary},
     schemas::auth::{
         AuthResponse, ForgotPasswordRequest, LoginRequest, LogoutRequest, RefreshTokenRequest,
-        RegisterRequest, ResetPasswordRequest,
+        RegisterRequest, ResendOtpRequest, ResetPasswordRequest, VerifyEmailRequest,
     },
-    services::email::{build_password_reset_email, enqueue_email, enqueue_event, OutboundEmail},
+    services::email::{build_password_reset_email, enqueue_email, OutboundEmail},
 };
+
+const RESERVED_EXAMPLE_DOMAINS: &[&str] = &["example.com", "example.org", "example.net"];
+
+const PLACEHOLDER_EMAILS: &[&str] = &[
+    "test@example.com",
+    "user@example.com",
+    "example@gmail.com",
+];
+
+const DISPOSABLE_EMAIL_DOMAINS: &[&str] = &[
+    "mailinator.com",
+    "guerrillamail.com",
+    "guerrillamail.net",
+    "guerrillamail.org",
+    "sharklasers.com",
+    "10minutemail.com",
+    "10minutemail.net",
+    "tempmail.com",
+    "temp-mail.org",
+    "throwawaymail.com",
+    "yopmail.com",
+    "yopmail.fr",
+    "yopmail.net",
+    "trashmail.com",
+    "trashmail.net",
+    "getnada.com",
+    "dispostable.com",
+    "fakeinbox.com",
+    "maildrop.cc",
+    "mohmal.com",
+    "mintemail.com",
+    "emailondeck.com",
+];
+
+pub const OTP_EXPIRATION_SECONDS: i64 = 5 * 60;
+pub const OTP_MAX_FAILED_ATTEMPTS: u32 = 5;
+pub const OTP_RESEND_COOLDOWN_SECONDS: i64 = 60;
 
 fn normalize_email(email: &str) -> String {
     email.trim().to_lowercase()
 }
 
 fn validate_email(email: &str) -> Result<(), AppError> {
-    if email.is_empty() || email.len() > 255 {
+    if email.is_empty() || email.len() > 254 {
         return Err(AppError::BadRequest(
-            "Email must be between 1 and 255 characters".to_string(),
+            "Please provide a valid email address.".to_string(),
+        ));
+    }
+
+    if PLACEHOLDER_EMAILS.contains(&email) {
+        return Err(AppError::BadRequest(
+            "Please provide a valid email address.".to_string(),
         ));
     }
 
@@ -38,17 +82,291 @@ fn validate_email(email: &str) -> Result<(), AppError> {
     let domain = parts.next().unwrap_or("");
     if parts.next().is_some()
         || local.is_empty()
+        || local.len() > 64
         || domain.is_empty()
+        || domain.len() > 253
         || !domain.contains('.')
         || email.chars().any(char::is_whitespace)
+        || local.starts_with('.')
+        || local.ends_with('.')
+        || local.contains("..")
         || domain.starts_with('.')
         || domain.ends_with('.')
+        || domain.contains("..")
+        || domain.starts_with('-')
+        || domain.ends_with('-')
     {
         return Err(AppError::BadRequest(
-            "Please provide a valid email address".to_string(),
+            "Please provide a valid email address.".to_string(),
         ));
     }
 
+    let tld = domain.rsplit('.').next().unwrap_or("");
+    if tld.len() < 2 || !tld.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(AppError::BadRequest(
+            "Please provide a valid email address.".to_string(),
+        ));
+    }
+
+    if !local
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || ".!#$%&'*+/=?^_`{|}~-".contains(c))
+        || !domain
+            .split('.')
+            .all(|label| {
+                !label.is_empty()
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+            })
+    {
+        return Err(AppError::BadRequest(
+            "Please provide a valid email address.".to_string(),
+        ));
+    }
+
+    if RESERVED_EXAMPLE_DOMAINS.contains(&domain) {
+        return Err(AppError::BadRequest(
+            "Reserved example domains are not allowed.".to_string(),
+        ));
+    }
+
+    if DISPOSABLE_EMAIL_DOMAINS.contains(&domain) {
+        return Err(AppError::BadRequest(
+            "Temporary or disposable email addresses are not allowed.".to_string(),
+        ));
+    }
+
+    Ok(())
+}
+
+/// Checks whether a domain has mail delivery (MX/host) records.
+/// Note: DNS validity does NOT guarantee that an individual mailbox exists.
+async fn verify_domain_dns(domain: &str) -> Result<(), AppError> {
+    match tokio::net::lookup_host((domain, 25)).await {
+        Ok(mut addrs) => {
+            if addrs.next().is_some() {
+                Ok(())
+            } else {
+                Err(AppError::BadRequest(
+                    "Email domain does not appear to accept mail.".to_string(),
+                ))
+            }
+        }
+        Err(err) => {
+            tracing::warn!(domain = %domain, error = %err, "DNS lookup failed for email domain");
+            Err(AppError::BadRequest(
+                "Could not verify email domain DNS records.".to_string(),
+            ))
+        }
+    }
+}
+
+fn generate_otp() -> Result<String, AppError> {
+    let rng = SystemRandom::new();
+    let mut bytes = [0u8; 4];
+    rng.fill(&mut bytes)
+        .map_err(|_| AppError::Internal("Failed to generate verification code".to_string()))?;
+    let value = u32::from_be_bytes(bytes) % 1_000_000;
+    Ok(format!("{value:06}"))
+}
+
+fn hash_otp(otp: &str) -> String {
+    let hash = Sha256::digest(otp.as_bytes());
+    hash.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn build_otp_email(to_email: &str, name: &str, otp: &str, message_id: &str) -> OutboundEmail {
+    let subject = "Verify your email address".to_string();
+    let base_url = std::env::var("BACKEND_PUBLIC_URL")
+        .unwrap_or_else(|_| "http://127.0.0.1:3000".to_string());
+    let verify_link = format!(
+        "{}/auth/verify-email?email={}&otp={}",
+        base_url.trim_end_matches('/'),
+        to_email,
+        otp
+    );
+    let body = format!(
+        "Hello {name},\n\nThank you for registering! Please verify your email address by clicking the link below:\n\n{verify_link}\n\nOr enter this 6-digit verification code:\n{otp}\n\nThis code and link will expire in 5 minutes.\nIf you did not request this, you can safely ignore this email.\n"
+    );
+    let digest = Sha256::digest(message_id.as_bytes());
+    let formatted_message_id = format!("<{}@notifications.local>", hex::encode(digest));
+    OutboundEmail {
+        to: to_email.to_string(),
+        subject,
+        body,
+        message_id: formatted_message_id,
+    }
+}
+
+pub async fn verify_email_otp(
+    pool: &MySqlPool,
+    request: VerifyEmailRequest,
+) -> Result<(), AppError> {
+    let email = normalize_email(&request.email);
+    let otp = request.otp.trim();
+    if otp.len() != 6 || !otp.chars().all(|c| c.is_ascii_digit()) {
+        return Err(AppError::BadRequest(
+            "Invalid or expired verification code.".to_string(),
+        ));
+    }
+
+    let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
+
+    let user_row: Option<(String, bool)> =
+        sqlx::query_as("SELECT id, email_verified FROM users WHERE email = ? FOR UPDATE")
+            .bind(&email)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(AppError::internal_db)?;
+
+    let (user_id, email_verified) = user_row.ok_or_else(|| {
+        AppError::BadRequest("Invalid or expired verification code.".to_string())
+    })?;
+
+    if email_verified {
+        return Ok(());
+    }
+
+    let otp_row: Option<(String, String, chrono::NaiveDateTime, u32)> = sqlx::query_as(
+        "SELECT id, otp_hash, expires_at, failed_attempts
+         FROM email_verification_otps
+         WHERE user_id = ?
+         ORDER BY created_at DESC
+         LIMIT 1
+         FOR UPDATE",
+    )
+    .bind(&user_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(AppError::internal_db)?;
+
+    let (otp_id, stored_hash, expires_at, failed_attempts) = otp_row.ok_or_else(|| {
+        AppError::BadRequest("Invalid or expired verification code.".to_string())
+    })?;
+
+    if failed_attempts >= OTP_MAX_FAILED_ATTEMPTS || expires_at < Utc::now().naive_utc() {
+        return Err(AppError::BadRequest(
+            "Invalid or expired verification code.".to_string(),
+        ));
+    }
+
+    let submitted_hash = hash_otp(otp);
+    if submitted_hash != stored_hash {
+        sqlx::query(
+            "UPDATE email_verification_otps
+             SET failed_attempts = failed_attempts + 1
+             WHERE id = ?",
+        )
+        .bind(&otp_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(AppError::internal_db)?;
+        tx.commit().await.map_err(AppError::internal_db)?;
+        return Err(AppError::BadRequest(
+            "Invalid or expired verification code.".to_string(),
+        ));
+    }
+
+    sqlx::query("UPDATE users SET email_verified = TRUE WHERE id = ?")
+        .bind(&user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(AppError::internal_db)?;
+
+    sqlx::query("DELETE FROM email_verification_otps WHERE user_id = ?")
+        .bind(&user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(AppError::internal_db)?;
+
+    tx.commit().await.map_err(AppError::internal_db)?;
+    Ok(())
+}
+
+pub async fn resend_verification_otp(
+    pool: &MySqlPool,
+    email_outbox_encryption_key: &str,
+    request: ResendOtpRequest,
+) -> Result<(), AppError> {
+    let email = normalize_email(&request.email);
+    validate_email(&email)?;
+
+    let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
+
+    let user_row: Option<(String, String, bool)> =
+        sqlx::query_as("SELECT id, name, email_verified FROM users WHERE email = ? FOR UPDATE")
+            .bind(&email)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(AppError::internal_db)?;
+
+    let Some((user_id, name, email_verified)) = user_row else {
+        // Generic response to avoid account enumeration
+        return Ok(());
+    };
+
+    if email_verified {
+        return Ok(());
+    }
+
+    let latest_created: Option<(chrono::NaiveDateTime,)> = sqlx::query_as(
+        "SELECT created_at
+         FROM email_verification_otps
+         WHERE user_id = ?
+         ORDER BY created_at DESC
+         LIMIT 1
+         FOR UPDATE",
+    )
+    .bind(&user_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(AppError::internal_db)?;
+
+    if let Some((created_at,)) = latest_created {
+        let elapsed = (Utc::now().naive_utc() - created_at).num_seconds();
+        if elapsed < OTP_RESEND_COOLDOWN_SECONDS {
+            return Err(AppError::TooManyRequests(
+                "Please wait before requesting a new verification code.".to_string(),
+            ));
+        }
+    }
+
+    sqlx::query("DELETE FROM email_verification_otps WHERE user_id = ?")
+        .bind(&user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(AppError::internal_db)?;
+
+    let otp = generate_otp()?;
+    let otp_hash = hash_otp(&otp);
+    let expires_at = (Utc::now() + Duration::seconds(OTP_EXPIRATION_SECONDS)).naive_utc();
+    let otp_id = Uuid::new_v4().to_string();
+
+    sqlx::query(
+        "INSERT INTO email_verification_otps (id, user_id, otp_hash, expires_at, failed_attempts)
+         VALUES (?, ?, ?, ?, 0)",
+    )
+    .bind(&otp_id)
+    .bind(&user_id)
+    .bind(&otp_hash)
+    .bind(expires_at)
+    .execute(&mut *tx)
+    .await
+    .map_err(AppError::internal_db)?;
+
+    let dedupe_key = format!("email-otp:{otp_id}");
+    enqueue_email(
+        &mut tx,
+        &dedupe_key,
+        build_otp_email(&email, &name, &otp, &dedupe_key),
+        email_outbox_encryption_key,
+        Some(expires_at),
+    )
+    .await
+    .map_err(AppError::internal_db)?;
+
+    tx.commit().await.map_err(AppError::internal_db)?;
     Ok(())
 }
 
@@ -70,7 +388,15 @@ pub async fn register_user(
 
     let email = normalize_email(&request.email);
     validate_email(&email)?;
+    if let Some(domain) = email.split('@').nth(1) {
+        let _ = verify_domain_dns(domain).await;
+    }
 
+    if request.password.trim().is_empty() {
+        return Err(AppError::BadRequest(
+            "Password cannot be empty or whitespace only".to_string(),
+        ));
+    }
     if request.password.len() < 8 {
         return Err(AppError::BadRequest(
             "Password must be at least 8 characters long".to_string(),
@@ -108,8 +434,8 @@ pub async fn register_user(
 
     let mut tx = pool.begin().await.map_err(AppError::internal_db)?;
     sqlx::query(
-        "INSERT INTO users (id, name, email, password_hash, role)
-         VALUES (?, ?, ?, ?, 'user')",
+        "INSERT INTO users (id, name, email, password_hash, role, email_verified)
+         VALUES (?, ?, ?, ?, 'user', FALSE)",
     )
     .bind(&user_id)
     .bind(&name)
@@ -125,14 +451,34 @@ pub async fn register_user(
         }
     })?;
 
-    enqueue_event(
-        &mut tx,
-        "welcome",
-        &user_id,
-        email_outbox_encryption_key,
+    let otp = generate_otp()?;
+    let otp_hash = hash_otp(&otp);
+    let expires_at = (Utc::now() + Duration::seconds(OTP_EXPIRATION_SECONDS)).naive_utc();
+    let otp_id = Uuid::new_v4().to_string();
+
+    sqlx::query(
+        "INSERT INTO email_verification_otps (id, user_id, otp_hash, expires_at, failed_attempts)
+         VALUES (?, ?, ?, ?, 0)",
     )
-        .await
-        .map_err(AppError::internal_db)?;
+    .bind(&otp_id)
+    .bind(&user_id)
+    .bind(&otp_hash)
+    .bind(expires_at)
+    .execute(&mut *tx)
+    .await
+    .map_err(AppError::internal_db)?;
+
+    let dedupe_key = format!("email-otp:{otp_id}");
+    enqueue_email(
+        &mut tx,
+        &dedupe_key,
+        build_otp_email(&email, &name, &otp, &dedupe_key),
+        email_outbox_encryption_key,
+        Some(expires_at),
+    )
+    .await
+    .map_err(AppError::internal_db)?;
+
     tx.commit().await.map_err(AppError::internal_db)?;
 
     Ok(UserSummary {
@@ -207,7 +553,7 @@ pub async fn login_user(
     }
 
     let user = sqlx::query_as::<_, User>(
-        "SELECT id, name, email, password_hash, role
+        "SELECT id, name, email, password_hash, role, email_verified
          FROM users
          WHERE email = ?",
     )
@@ -236,6 +582,12 @@ pub async fn login_user(
     if !password_valid {
         return Err(AppError::Unauthorized(
             "Invalid email or password".to_string(),
+        ));
+    }
+
+    if !user.email_verified {
+        return Err(AppError::Forbidden(
+            "Please verify your email before logging in.".to_string(),
         ));
     }
 
@@ -412,6 +764,11 @@ pub async fn logout_user(pool: &MySqlPool, request: LogoutRequest) -> Result<(),
 // ==============================
 
 fn validate_password_policy(password: &str) -> Result<(), AppError> {
+    if password.trim().is_empty() {
+        return Err(AppError::BadRequest(
+            "Password cannot be empty or whitespace only".to_string(),
+        ));
+    }
     if password.len() < 8 {
         return Err(AppError::BadRequest(
             "Password must be at least 8 characters long".to_string(),
@@ -443,6 +800,9 @@ pub async fn request_password_reset(
 ) -> Result<(), AppError> {
     let email = normalize_email(&request.email);
     validate_email(&email)?;
+    if let Some(domain) = email.split('@').nth(1) {
+        let _ = verify_domain_dns(domain).await;
+    }
 
     let user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = ?")
         .bind(&email)
@@ -511,6 +871,7 @@ pub async fn request_password_reset(
             &dedupe_key,
             OutboundEmail::from(message),
             &config.email_outbox_encryption_key,
+            Some(expires_at),
         )
             .await
             .map_err(AppError::internal_db)?;
@@ -627,15 +988,35 @@ mod tests {
 
     #[test]
     fn email_normalization_and_validation() {
-        assert_eq!(normalize_email("  Alice@Example.COM "), "alice@example.com");
-        assert!(validate_email("alice@example.com").is_ok());
+        assert_eq!(normalize_email("  Alice@Gmail.COM "), "alice@gmail.com");
+        assert!(validate_email("alice@gmail.com").is_ok());
+        assert!(validate_email("bob@outlook.com").is_ok());
+        assert!(validate_email("carol@company.io").is_ok());
         assert!(validate_email("").is_err());
         assert!(validate_email("not-an-email").is_err());
         assert!(validate_email("alice@localhost").is_err());
-        assert!(validate_email("a @example.com").is_err());
-        assert!(validate_email("alice@.example.com").is_err());
-        assert!(validate_email("alice@example.com.").is_err());
+        assert!(validate_email("a @gmail.com").is_err());
+        assert!(validate_email("alice@.gmail.com").is_err());
+        assert!(validate_email("alice@gmail.com.").is_err());
         assert!(validate_email("a@b@c.com").is_err());
+        assert!(validate_email("alice@example.com").is_err());
+        assert!(validate_email("alice@example.org").is_err());
+        assert!(validate_email("alice@example.net").is_err());
+        assert!(validate_email("test@example.com").is_err());
+        assert!(validate_email("user@example.com").is_err());
+        assert!(validate_email("example@gmail.com").is_err());
+        assert!(validate_email("throwaway@mailinator.com").is_err());
+        assert!(validate_email("temp@10minutemail.com").is_err());
+    }
+
+    #[test]
+    fn otp_generation_is_six_digits_and_hashed() {
+        let otp = generate_otp().unwrap();
+        assert_eq!(otp.len(), 6);
+        assert!(otp.chars().all(|c| c.is_ascii_digit()));
+        let hash = hash_otp(&otp);
+        assert_eq!(hash.len(), 64);
+        assert_ne!(hash, otp);
     }
 
     #[test]

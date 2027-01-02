@@ -12,8 +12,8 @@ use crate::{
     },
 };
 
-const ORDER_SELECT: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(delivery_fee AS CHAR) AS delivery_fee_str, promo_code, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders";
-const ORDER_SELECT_BY_ID: &str = "SELECT id, user_id, status, CAST(subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(discount_amount AS CHAR) AS discount_amount_str, CAST(delivery_fee AS CHAR) AS delivery_fee_str, promo_code, CAST(total_amount AS CHAR) AS total_amount_str, payment_method, shipping_address, notes, created_at, updated_at FROM orders WHERE id = ?";
+const ORDER_SELECT: &str = "SELECT o.id, o.user_id, o.status, CAST(o.subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(o.tax_amount AS CHAR) AS tax_amount_str, CAST(o.discount_amount AS CHAR) AS discount_amount_str, CAST(o.delivery_fee AS CHAR) AS delivery_fee_str, o.promo_code, CAST(o.total_amount AS CHAR) AS total_amount_str, o.payment_method, o.shipping_address, CAST(o.shipping_address_snapshot AS CHAR) AS shipping_address_snapshot_str, CAST(o.invoice_contact_snapshot AS CHAR) AS invoice_contact_snapshot_str, u.name AS customer_name, u.email AS customer_email, o.notes, o.created_at, o.updated_at FROM orders o LEFT JOIN users u ON u.id = o.user_id";
+const ORDER_SELECT_BY_ID: &str = "SELECT o.id, o.user_id, o.status, CAST(o.subtotal_amount AS CHAR) AS subtotal_amount_str, CAST(o.tax_amount AS CHAR) AS tax_amount_str, CAST(o.discount_amount AS CHAR) AS discount_amount_str, CAST(o.delivery_fee AS CHAR) AS delivery_fee_str, o.promo_code, CAST(o.total_amount AS CHAR) AS total_amount_str, o.payment_method, o.shipping_address, CAST(o.shipping_address_snapshot AS CHAR) AS shipping_address_snapshot_str, CAST(o.invoice_contact_snapshot AS CHAR) AS invoice_contact_snapshot_str, u.name AS customer_name, u.email AS customer_email, o.notes, o.created_at, o.updated_at FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = ?";
 const ORDER_ITEM_SELECT_BY_ORDER: &str = "SELECT id, order_id, product_id, product_name, CAST(unit_price AS CHAR) AS unit_price_str, quantity, tax_enabled, tax_name, CAST(tax_rate AS CHAR) AS tax_rate_str, price_includes_tax, CAST(subtotal AS CHAR) AS subtotal_str, CAST(tax_amount AS CHAR) AS tax_amount_str, CAST(line_total AS CHAR) AS line_total_str, created_at FROM order_items WHERE order_id = ? ORDER BY created_at ASC, id ASC";
 const ORDER_HISTORY_SELECT_BY_ORDER: &str = "SELECT id, order_id, old_status, new_status, changed_by, note, created_at FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC, id ASC";
 
@@ -357,23 +357,25 @@ pub async fn list_orders(
         .map(ToString::to_string)
         .or_else(|| query.user_id.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(ToString::to_string));
 
-    let push_filters = |qb: &mut QueryBuilder<MySql>| {
+    let push_filters = |qb: &mut QueryBuilder<MySql>, prefix: &str| {
         let mut has_where = false;
         if let Some(ref uid) = user_filter {
             qb.push(if has_where { " AND " } else { " WHERE " });
             has_where = true;
+            qb.push(prefix);
             qb.push("user_id = ");
             qb.push_bind(uid.clone());
         }
         if let Some(ref st) = status_filter {
             qb.push(if has_where { " AND " } else { " WHERE " });
+            qb.push(prefix);
             qb.push("status = ");
             qb.push_bind(st.clone());
         }
     };
 
     let mut count_qb: QueryBuilder<MySql> = QueryBuilder::new("SELECT COUNT(*) FROM orders");
-    push_filters(&mut count_qb);
+    push_filters(&mut count_qb, "");
     let (total,): (i64,) = count_qb
         .build_query_as()
         .fetch_one(pool)
@@ -382,8 +384,8 @@ pub async fn list_orders(
 
     let offset = (page - 1) as i64 * limit as i64;
     let mut data_qb: QueryBuilder<MySql> = QueryBuilder::new(ORDER_SELECT);
-    push_filters(&mut data_qb);
-    data_qb.push(" ORDER BY created_at DESC, id DESC LIMIT ");
+    push_filters(&mut data_qb, "o.");
+    data_qb.push(" ORDER BY o.created_at DESC, o.id DESC LIMIT ");
     data_qb.push_bind(limit as i64);
     data_qb.push(" OFFSET ");
     data_qb.push_bind(offset);
@@ -784,6 +786,22 @@ async fn recalculate_order_total(
     .await
     .map_err(AppError::internal_db)?;
 
+    let (delivery_fee_str, discount_str): (String, String) = sqlx::query_as(
+        "SELECT CAST(delivery_fee AS CHAR), CAST(discount_amount AS CHAR)
+         FROM orders
+         WHERE id = ?",
+    )
+    .bind(order_id)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(AppError::internal_db)?;
+
+    let sum_cents = parse_cents(&sum_str)?;
+    let delivery_fee_cents = parse_cents(&delivery_fee_str)?;
+    let discount_cents = parse_cents(&discount_str)?;
+    let total_cents = (sum_cents + delivery_fee_cents - discount_cents).max(0);
+    let total_str = format_cents(total_cents);
+
     sqlx::query(
         "UPDATE orders
          SET subtotal_amount = ?, tax_amount = ?, total_amount = ?
@@ -791,7 +809,7 @@ async fn recalculate_order_total(
     )
     .bind(&subtotal_str)
     .bind(&tax_str)
-    .bind(&sum_str)
+    .bind(&total_str)
     .bind(order_id)
     .execute(&mut **tx)
     .await

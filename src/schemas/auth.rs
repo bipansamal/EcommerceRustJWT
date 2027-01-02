@@ -47,3 +47,14 @@ pub struct ResetPasswordRequest {
     #[serde(alias = "newPassword")]
     pub new_password: String,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct VerifyEmailRequest {
+    pub email: String,
+    pub otp: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResendOtpRequest {
+    pub email: String,
+}
